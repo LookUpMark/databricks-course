@@ -16,9 +16,10 @@ Start with `databricks postgres list-projects` using the course profile. A new F
 
   1. In the workspace, open the app switcher in the upper-right corner and select **Lakebase Postgres**.
   2. In **Lakebase Postgres**, click **New project**.
-  3. Enter a display name, such as `Lakebase Course`, and keep the suggested Postgres version unless the instructor says otherwise. The region is set automatically to the workspace region.
-  4. Click **Create project** and wait for creation to finish. The new project starts with a `production` branch and a `databricks_postgres` database.
-  5. Confirm the project appears in the list. Use its actual project ID for the branch command below; the UI derives this ID from the display name, so check the value rather than assuming it.
+  3. For **Project name**, enter `lakebase-course`. It must start with a lowercase letter and contain only lowercase letters, numbers, and hyphens; do not use spaces or uppercase letters. If the form has a separate **Display name** field, you can enter a friendly name such as `Lakebase Course` there.
+  4. Keep the suggested Postgres version unless the instructor says otherwise. The region is set automatically to the workspace region.
+  5. Click **Create project** and wait for creation to finish. The new project starts with a `production` branch and a `databricks_postgres` database.
+  6. Confirm the project appears in the list. Use the actual project ID shown there for the branch command below.
 
   For Databricks' UI walkthrough, see [Manage projects](https://docs.databricks.com/aws/en/oltp/projects/manage-projects).
 
@@ -28,7 +29,7 @@ Start with `databricks postgres list-projects` using the course profile. A new F
   databricks postgres create-project lakebase-course --json '@course/11-lakebase/project-request.json'
   ```
 
-  Wait for it to finish, then run `databricks postgres list-projects` again. Do not run the CLI create command if a project is already listed.
+  Here `lakebase-course` is the project ID; the JSON file's `display_name` is a separate, human-readable label. Wait for creation to finish, then run `databricks postgres list-projects` again. Do not run the CLI create command if a project is already listed.
 
 - **Instructor-managed or other shared workspace:** use only the project assigned by the instructor or administrator. Do not create a project in a shared workspace unless they explicitly authorize it. If none is assigned, skip the Lakebase operations and complete the Unity Catalog exercise.
 - **Command error, missing feature, or permission denied:** this is not an empty project list. Do not attempt project creation; record that Lakebase is unavailable or access is missing, then complete the Unity Catalog exercise.

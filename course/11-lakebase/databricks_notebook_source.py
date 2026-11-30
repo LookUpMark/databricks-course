@@ -47,11 +47,13 @@ if not _IDENTIFIER.fullmatch(catalog) or not _IDENTIFIER.fullmatch(schema):
 # MAGIC In an authenticated terminal, run `databricks postgres list-projects`.
 # MAGIC - Free Edition: reuse the one listed project. If the command succeeds with an empty list,
 # MAGIC   create the account's single project. UI path: workspace app switcher (upper-right) →
-# MAGIC   **Lakebase Postgres** → **New project**. Enter a display name (for example,
-# MAGIC   `Lakebase Course`), keep the suggested Postgres version, and click **Create project**. The region is
-# MAGIC   assigned from the workspace. Wait for creation; the project starts with a `production` branch
-# MAGIC   and a `databricks_postgres` database. Use the actual project ID shown in the UI/list-projects.
-# MAGIC   Alternatively, from the repository root, run `databricks postgres create-project lakebase-course --json '@course/11-lakebase/project-request.json'`.
+# MAGIC   **Lakebase Postgres** → **New project**. For **Project name**, enter `lakebase-course`:
+# MAGIC   start with a lowercase letter and use only lowercase letters, numbers, and hyphens. If there
+# MAGIC   is a separate **Display name** field, it can contain a friendly name such as `Lakebase Course`.
+# MAGIC   Keep the suggested Postgres version and click **Create project**; the region is assigned from
+# MAGIC   the workspace. The project starts with a `production` branch and `databricks_postgres` database.
+# MAGIC   Use its actual project ID from the UI/list-projects. Alternatively, from the repository root,
+# MAGIC   run `databricks postgres create-project lakebase-course --json '@course/11-lakebase/project-request.json'`.
 # MAGIC - Shared course workspace: use only the project assigned by the instructor/admin; do not
 # MAGIC   create one unless authorized.
 # MAGIC - If the command errors, access is denied, or Lakebase is unavailable, do not treat that as
