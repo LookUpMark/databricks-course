@@ -76,6 +76,6 @@ with mlflow.start_run(run_id=best.info.run_id):
 # MAGIC %md
 # MAGIC ## Worked deliverable (example)
 # MAGIC
-# MAGIC Experiment: the current-user path printed above. Best run ID and `cv_auc` are printed by the search cell and should be copied from this execution. A fixed model version is useful for reproducible rollback; an alias such as `@champion` is useful when a consumer should follow an approved model promotion.
+# MAGIC Experiment: `<experiment-path>`. Best run ID: `<best-run-id>`. `cv_auc` is printed by the search cell; record the synthetic exercise value. A fixed model version is useful for reproducible rollback; an alias such as `@champion` is useful when a consumer should follow an approved model promotion. Keep the actual path and run ID in the workspace only.
 # MAGIC
 # MAGIC Registration requires Unity Catalog model creation and registration privileges; skip it if your identity lacks them. Remove the experiment only if you own it and no longer need its runs or artifacts.

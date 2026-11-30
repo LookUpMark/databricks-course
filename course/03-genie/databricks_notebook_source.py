@@ -60,7 +60,7 @@ ORDER BY month
 # MAGIC ## Deliverable
 # MAGIC
 # MAGIC Follow LESSON.md to create a Genie Agent, add two instructions and an example SQL query,
-# MAGIC and review the SQL behind three questions. Record the agent name, questions,
+# MAGIC and review the SQL behind three questions. Record `<genie-agent>`, the questions,
 # MAGIC SQL review, and one instruction you refined. Keep the agent through topic 04
 # MAGIC and the table through topics 05, 07 and 13.
 

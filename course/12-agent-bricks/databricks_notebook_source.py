@@ -51,15 +51,15 @@
 # COMMAND ----------
 # DBTITLE 1,Optional observation — check an actual deployed app in the UI
 # MAGIC %md
-# MAGIC Deployment is optional. If you deployed with authorization, record the actual returned URL
-# MAGIC and inspect the app in **Databricks Apps**. If you did not deploy, record “not deployed”.
+# MAGIC Deployment is optional. If you deployed with authorization, inspect the returned URL and
+# MAGIC app in **Databricks Apps**; use `<deployment-url>` in saved notes. Otherwise record “not deployed”.
 
 
 # COMMAND ----------
 # MAGIC %md
 # MAGIC ## Deliverable
 # MAGIC
-# MAGIC 1. Record local run status and, only if actually deployed, the returned URL.
+# MAGIC 1. Record local run status and, only if actually deployed, `<deployment-url>`.
 # MAGIC 2. Include a safe, redacted `agent.toml` excerpt — it declares managed resources and
 # MAGIC    tool bindings. Do not copy secrets.
 # MAGIC 3. One paragraph: which tools/context would this agent get (Genie? RAG? UC

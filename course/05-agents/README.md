@@ -13,7 +13,7 @@ Build, trace, and log a minimal tool-calling agent.
 Follow the lesson, complete the notebook exercises, and submit the requested evidence:
 
 - Executed notebook: agent answers a question using its tool, trace visible.
-- MLflow run link and trace evidence in a Markdown cell. Include a model URI only if you separately logged a deployable agent artifact.
+- Redacted MLflow run and trace references in a Markdown cell. Keep actual links, IDs, and model URIs in the workspace only.
 - Short markdown plan (tools, prompts, eval criteria) for a real production agent.
 
 ## Access, expected result, and cleanup

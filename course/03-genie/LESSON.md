@@ -20,13 +20,13 @@ Open the [assignment notebook](databricks_notebook_source.py), set non-empty `ca
    Databricks calls parameterized examples and Unity Catalog SQL functions [trusted assets](https://docs.databricks.com/aws/en/genie-agents/tune-quality/); this lab uses an ordinary example query.
 5. Save the agent. Ask three natural-language questions about the sample data, for example: “What is total paid revenue?”, “Show paid revenue by month”, and “How many orders are pending?” For each response, open the generated SQL and compare it with the expected semantics and notebook result. Revenue queries should filter to `status = 'paid'`.
 6. Mark one incorrect or weak answer using the available feedback control. If no answer is wrong, flag the least clear answer and explain the correction you would make.
-7. Add a final Markdown cell recording the agent name, questions, SQL correctness, and an instruction you added or refined.
+7. Add a final Markdown cell recording a placeholder for the agent name (not its actual workspace name), the questions, SQL correctness, and an instruction you added or refined.
 
 ## Check your work
 The agent uses the intended schema/table, instructions and the example query are saved, and you reviewed the SQL for all three questions.
 
 ## Deliverable
-Keep notebook outputs and record the agent name, three questions, whether Genie generated correct SQL, and one instruction added after review.
+Keep notebook outputs in the workspace and record `<genie-agent>` instead of its actual name, the three questions, whether Genie generated correct SQL, and one instruction added after review.
 
 ## Cleanup
 Keep the agent through topic 04 and the `orders` table through topics 05, 07 and 13. Then delete the Genie Agent from its **⋮** menu if you no longer need it and uncomment the notebook cleanup cell to drop the assignment's `orders` table. Keep your schema. Deleting the agent/table requires appropriate ownership or privileges.

@@ -7,18 +7,18 @@ Open the [assignment notebook](databricks_notebook_source.py) on supported Datab
 1. Run the tool cell and inspect the function and its input/output schema. The example tool counts the synthetic `orders` rows.
 2. Run the agent construction cell. Check how the tool is registered and how the Unity Gateway model service is selected. If the model service is unavailable, confirm its exact name and your Unity Catalog permissions with your workspace administrator. Do not embed credentials in code.
 3. Run the logging cell to invoke the agent on the example question and log it to MLflow with tracing enabled. The tool-grounded answer should report five rows for the topic 03 `orders` table.
-4. In **Machine Learning → Experiments**, open the printed experiment path and select **Traces**. Open the invocation and expand its spans; verify the model call and `sql_lookup` tool call. Use the printed run ID to locate the run and confirm it belongs to this experiment. See [viewing a trace](https://docs.databricks.com/aws/en/mlflow3/genai/tracing/overview#get-your-first-trace).
-5. If you separately log a deployable agent artifact, you can also record its model URI. Registration is optional and requires Unity Catalog model privileges.
-6. Add a Markdown cell with the run link, trace evidence, one tool-grounded answer, and a production plan covering tools, prompt constraints, and evaluation criteria.
+4. In **Machine Learning → Experiments**, open the printed experiment path and select **Traces**. Open the invocation and expand its spans; verify the model call and `sql_lookup` tool call. Use the printed run ID to locate the run and confirm it belongs to this experiment. Keep the path and ID in the workspace UI; use placeholders for them in saved notes. See [viewing a trace](https://docs.databricks.com/aws/en/mlflow3/genai/tracing/overview#get-your-first-trace).
+5. If you separately log a deployable agent artifact, you can also inspect its model URI. If you include it in saved notes, use `<model-uri>`; keep the actual URI in the workspace. Registration is optional and requires Unity Catalog model privileges.
+6. Add a Markdown cell with redacted placeholders for the run and trace links or IDs, trace evidence, one tool-grounded answer, and a production plan covering tools, prompt constraints, and evaluation criteria.
 
 ## Check your work
 The query reports five rows for the topic 03 data. The trace includes a model call and a tool call.
 
 ## Deliverable
-Record the MLflow run link, the trace link or ID if available, one tool-grounded answer, and a short plan for a production agent's tools, prompts, and evaluation.
+Record `<mlflow-run>` and `<trace>` placeholders, one tool-grounded answer, and a short plan for a production agent's tools, prompts, and evaluation. Keep actual links and IDs in the workspace only.
 
 ## Worked solution
-See [solution.py](solution.py) for a complete example with an example deliverable. Replace synthetic links and execution-specific values with evidence from your workspace.
+See [solution.py](solution.py) for a complete example with a redacted deliverable. Keep actual experiment links and IDs in the workspace only.
 
 ## Access, expected result, and cleanup
 Use a supported Databricks notebook runtime with the required agent packages and an enabled Unity Gateway chat model service that supports tool calling. The identity needs `USE CATALOG`, `USE SCHEMA`, and `SELECT` for `orders`, permission to execute the model service, and permission to create an MLflow experiment under its own `/Users/<current-user>/` folder. Run cells top to bottom; expect a tool-grounded row count and an MLflow run. In **Machine Learning → Experiments**, select **Traces** on the experiment and inspect the spans. Remove only your experiment after retaining evidence. LangChain autologging captures traces in this lab. For a new deployment, use the [Agent Bricks CLI and Agent Runtime](../12-agent-bricks/LESSON.md).

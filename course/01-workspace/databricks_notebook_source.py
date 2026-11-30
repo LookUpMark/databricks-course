@@ -84,6 +84,6 @@ except Exception:  # noqa: BLE001 - notebook context varies by compute
 # MAGIC
 # MAGIC Add a markdown cell below (use `# MAGIC %md`) with:
 # MAGIC
-# MAGIC 1. This notebook's full workspace path.
+# MAGIC 1. This notebook's workspace path with the user portion replaced by `<workspace-user>`.
 # MAGIC 2. The compute type and its version (Databricks Runtime for classic compute, environment version for serverless). Record Spark and Python versions separately.
 # MAGIC 3. One difference between interactive attach and job execution.

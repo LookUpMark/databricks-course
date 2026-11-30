@@ -13,7 +13,7 @@ Compare tracked runs, inspect artifacts, and identify the best run.
 Follow the lesson, complete the notebook exercises, and submit the requested evidence:
 
 - Executed notebook: 3 runs visible, best run found via `search_runs`.
-- A markdown cell with the experiment path, best run id and its metric, and one
+- A markdown cell with redacted experiment/run references, the synthetic exercise metric, and one
   sentence on when you would use aliases vs. fixed version numbers.
 
 ## Access, expected result, and cleanup

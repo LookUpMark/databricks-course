@@ -7,8 +7,9 @@
 # MAGIC
 # MAGIC Example terminal observation: `databricks postgres list-projects`, then
 # MAGIC `databricks postgres list-branches projects/<PROJECT_ID>`, may return a project
-# MAGIC list, an empty list, or a permission/feature error. Record only what your workspace
-# MAGIC actually shows. Never invent a project, branch, or synced table. Creating a Lakebase
+# MAGIC list, an empty list, or a permission/feature error. Record only whether these resources
+# MAGIC are available; use placeholders for their names and IDs in saved notes. Never invent a project,
+# MAGIC branch, or synced table. Creating a Lakebase
 # MAGIC resource or synced table is optional and requires explicit workspace authorization.
 
 # COMMAND ----------

@@ -5,11 +5,11 @@
 # MAGIC %md
 # MAGIC # Assignment 01 — worked solution
 # MAGIC
-# MAGIC This example demonstrates the expected evidence. Replace every illustrative
-# MAGIC workspace path and runtime value with values from your own workspace.
+# MAGIC This example demonstrates the expected evidence. Keep workspace-specific
+# MAGIC paths and identifiers redacted in saved notes.
 # MAGIC
 # MAGIC **Example deliverable (illustrative only):**
-# MAGIC - Workspace path: `/Workspace/Users/<your-email>/course/01-workspace/solution`
+# MAGIC - Workspace path: `/Workspace/Users/<workspace-user>/course/01-workspace/solution`
 # MAGIC - Compute type/version: Serverless, environment 5 (illustrative); for classic compute, record its Databricks Runtime version.
 # MAGIC - Spark: `<version printed below>`
 # MAGIC - Python: `<version printed below>`

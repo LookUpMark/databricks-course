@@ -64,7 +64,7 @@ ORDER BY month
 # MAGIC as revenue and report currency in EUR. Save the SQL above in **Examples**, ask three questions, and inspect each
 # MAGIC generated SQL, and give feedback on the weakest response.
 # MAGIC
-# MAGIC **Synthetic example deliverable:** agent name `course-synthetic-orders`;
+# MAGIC **Synthetic example deliverable:** agent name `<genie-agent>`;
 # MAGIC questions: “What is total paid revenue?”, “Show paid revenue by month”,
 # MAGIC “How many orders are pending?”; expected totals are 470 EUR, 100/250/120 EUR
 # MAGIC for Jan/Feb/Apr 2026, and 1 pending order. The SQL is correct only if it

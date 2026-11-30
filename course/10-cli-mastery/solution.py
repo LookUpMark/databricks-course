@@ -38,13 +38,14 @@
 # MAGIC %md
 # MAGIC ## Example deliverable (illustrative)
 # MAGIC
-# MAGIC Record the actual command transcript and outputs from your workspace in the companion notebook.
-# MAGIC This sample uses placeholders and is not a live run.
+# MAGIC Record a redacted command transcript and output summary in the companion notebook.
+# MAGIC This sample uses placeholders and is not a live run. Keep hosts, paths, names, IDs, and
+# MAGIC URLs from your workspace out of shared notes.
 # MAGIC
-# MAGIC - CLI: `<installed version>`; profile: `course`; host and auth type: `<observed values>`.
-# MAGIC - Workspace export: completed; notebook source files found in `<local path>`.
-# MAGIC - Job: `[dev <workspace-user-short-name>] sample_job`; job ID: `<job ID>`.
-# MAGIC - Latest run ID: `<run ID>`; lifecycle status: `<observed life_cycle_state>`; result: `<observed result_state>`.
+# MAGIC - CLI: `<installed version>`; profile: `course`; host: `<workspace-host>`; auth type: `<observed type>`.
+# MAGIC - Workspace export: completed; notebook source files found in `<local-path>`.
+# MAGIC - Job: `[dev <workspace-user>] sample_job`; job ID: `<job-id>`.
+# MAGIC - Latest run ID: `<run-id>`; lifecycle status: `<observed life_cycle_state>`; result: `<observed result_state>`.
 # MAGIC - Volume: `dbfs:/Volumes/<catalog>/<schema>/playbook_files`; expected sample file listed.
 # MAGIC - CI/CD command: `databricks bundle validate --target dev`, to catch bundle configuration errors before deployment.
 # MAGIC

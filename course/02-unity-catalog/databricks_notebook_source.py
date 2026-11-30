@@ -59,7 +59,7 @@ print(f"Volume: {catalog}.{schema}.playbook_files")
 # MAGIC %md
 # MAGIC ## Deliverable
 # MAGIC
-# MAGIC Record the fully qualified managed table and volume paths. Explain when
+# MAGIC Record redacted managed-table and volume paths. Explain when
 # MAGIC you would use managed storage for scratch data. Keep the volume through topic 10.
 
 # COMMAND ----------

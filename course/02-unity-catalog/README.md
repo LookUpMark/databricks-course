@@ -13,5 +13,5 @@ Create and inspect governed schemas, managed tables, permissions, and volumes. T
 Follow the lesson, complete the notebook exercises, and submit the requested evidence:
 
 - Executed notebook with outputs.
-- A markdown cell with the fully-qualified path of your managed table and volume,
+- A markdown cell with redacted managed-table and volume paths,
   and one sentence on why managed tables are preferable for scratch/curated data.

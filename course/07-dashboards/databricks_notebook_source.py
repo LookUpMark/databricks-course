@@ -70,5 +70,5 @@ spark.sql(f"SELECT sum(revenue) AS total_revenue FROM {scratch}.v_orders_revenue
 # MAGIC
 # MAGIC ## Deliverable
 # MAGIC
-# MAGIC Replace this cell with: published dashboard URL + one paragraph on which
+# MAGIC Replace this cell with: `<dashboard-url>`, audience category, and one paragraph on which
 # MAGIC widget you'd add for "ops health" and why.

@@ -45,7 +45,7 @@ for app in apps:
 # MAGIC directory exists. Databricks Apps run in managed serverless compute; access and data
 # MAGIC authorization depend on app permissions and its configured identity/credentials. Review
 # MAGIC the actual app details and permission panel rather than assuming Unity Catalog access is
-# MAGIC inherited. Record the app URL only when the workspace actually displays one.
+# MAGIC inherited. Inspect the app URL only when the workspace displays one; use `<app-url>` in saved notes.
 
 # COMMAND ----------
 # MAGIC %md
@@ -55,8 +55,8 @@ for app in apps:
 # MAGIC ## Example report (fill from live observation)
 # MAGIC
 # MAGIC ```text
-# MAGIC Apps visible: none observed in this example; replace with your actual result.
-# MAGIC URL/state/permissions: not observed; do not infer deployment from the YAML snippet.
+# MAGIC Apps visible: summarize the result without real app names or URLs.
+# MAGIC URL/state/permissions: use `<app-url>` and permission categories; do not infer deployment from the YAML snippet.
 # MAGIC Fit: an analytics dashboard can read curated Unity Catalog views. An operational app
 # MAGIC can use Lakebase as its data store, and an agent interface can use Agent Bricks.
 # MAGIC Choose based on the project requirements and grant only the data access it needs.

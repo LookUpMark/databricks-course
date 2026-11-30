@@ -70,13 +70,13 @@ spark.sql(f"SELECT sum(revenue) AS total_revenue FROM {scratch}.v_orders_revenue
 # MAGIC
 # MAGIC ## Deliverable
 # MAGIC
-# MAGIC Replace this cell with: published dashboard URL + one paragraph on which
+# MAGIC Replace this cell with: `<dashboard-url>`, audience category + one paragraph on which
 # MAGIC widget you'd add for "ops health" and why.
 
 # COMMAND ----------
 # MAGIC %md
 # MAGIC ## Worked deliverable (example)
 # MAGIC
-# MAGIC Published URL: `https://<workspace>/dashboardsv3/<dashboard-id>` (synthetic URL shape, not a live dashboard). Replace it with the URL returned by Publish. An operations-health addition could be a failed-orders count by hour, with a threshold color, because it surfaces a growing backlog before daily revenue changes.
+# MAGIC Published URL: `<dashboard-url>` (redacted; not a live dashboard). Keep the actual URL in the workspace only. An operations-health addition could be a failed-orders count by hour, with a threshold color, because it surfaces a growing backlog before daily revenue changes.
 # MAGIC
 # MAGIC Cleanup: unpublish/delete only the dashboard you created; drop the view only if you own it and no other assignment depends on it.

@@ -112,5 +112,5 @@ previous_bronze.show(truncate=False)
 # MAGIC
 # MAGIC ## Deliverable
 # MAGIC
-# MAGIC Add a markdown cell: the three table names, row counts, and where the
-# MAGIC checkpoint would live.
+# MAGIC Add a markdown cell: the three logical table names, synthetic row counts, and where the
+# MAGIC checkpoint would live. Keep `<catalog>` and `<schema>` placeholders.

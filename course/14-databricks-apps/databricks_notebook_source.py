@@ -66,7 +66,7 @@ for app in apps:
 # MAGIC `CAN USE`/`CAN MANAGE` permissions. Do not change sharing.
 # MAGIC Then a markdown cell:
 # MAGIC
-# MAGIC 1. The URL(s) you found + who can use them.
+# MAGIC 1. Redacted `<app-url>` reference(s) + permission categories (no user or group names).
 # MAGIC 2. In one paragraph, choose a pattern for the project and explain why. Consider an
 # MAGIC    analytics dashboard over curated Unity Catalog data, an operational app backed by
 # MAGIC    Lakebase, or an agent interface powered by Agent Bricks.

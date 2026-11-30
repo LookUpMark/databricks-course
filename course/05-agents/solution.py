@@ -100,7 +100,7 @@ print("Open the experiment in Machine Learning → Experiments and select Traces
 # MAGIC
 # MAGIC ## Deliverable
 # MAGIC
-# MAGIC In a Markdown cell, record the MLflow run link, the trace link or ID if available, and one
+# MAGIC In a Markdown cell, record redacted placeholders for the MLflow run and trace links or IDs, and one
 # MAGIC tool-grounded question and answer. Add a short production plan covering tools, prompts, and
 # MAGIC evaluation criteria. Include a model URI only if you separately logged a deployable artifact.
 
@@ -108,8 +108,8 @@ print("Open the experiment in Machine Learning → Experiments and select Traces
 # MAGIC %md
 # MAGIC ## Worked deliverable (example)
 # MAGIC
-# MAGIC Run URL: find the printed run ID in the experiment. Trace evidence: open the invocation in Traces and record its link or ID if available.
-# MAGIC Example-only URL shape: `https://<workspace>/ml/experiments/<experiment-id>/runs/<run-id>` (synthetic; replace with the real link).
+# MAGIC Run URL: find the printed run ID in the experiment. Trace evidence: open the invocation in Traces. Keep actual links and IDs in the workspace; use `<mlflow-run>` and `<trace>` in saved notes.
+# MAGIC Example-only references: `<mlflow-run>` and `<trace>`; keep the actual URLs and IDs in the workspace only.
 # MAGIC Example tool-grounded question: “How many rows are in `<catalog>.<schema>.orders`?” For the five synthetic orders in topic 03, the expected count is 5. Confirm the SQL tool span before attributing that output to the tool.
 # MAGIC Production plan: allow-list tables and columns, use a read-only SQL identity, enforce query timeouts, instruct the model to cite tool results, and evaluate exact count correctness, permission-denial behavior, and prompt-injection resistance on a fixed golden set.
 # MAGIC

@@ -32,10 +32,9 @@ if not identifier.fullmatch(catalog) or not identifier.fullmatch(schema):
 # MAGIC ## Companion and deployed sample
 # MAGIC
 # MAGIC This companion notebook is for reading the lesson and recording the exercise.
-# MAGIC The bundle's real `sample_job` runs `src/sample_notebook.py`; that notebook
-# MAGIC prints `job_run_id` and `task_run_id` widgets passed as `{{job.run_id}}` and
-# MAGIC `{{task.run_id}}`. Inspect its task output for the actual IDs. This companion
-# MAGIC does not infer IDs through the notebook JVM context.
+# MAGIC The bundle's real `sample_job` runs `src/sample_notebook.py`; job-level
+# MAGIC `catalog` and `schema` parameters are pushed to its widgets automatically.
+# MAGIC Verify the job and task run IDs in the workspace UI; use redacted placeholders in saved notes.
 
 # COMMAND ----------
 # DBTITLE 1,Exercise 2 — task work: quick aggregate
@@ -66,8 +65,8 @@ df.agg({"value": "avg"}).show()
 # MAGIC # Equivalent Go Task wrapper:
 # MAGIC task run-job -- --params "catalog=$BUNDLE_VAR_catalog,schema=$BUNDLE_VAR_schema" sample_job
 # MAGIC ```
-# MAGIC Observe: job-level parameters (`catalog`, `schema`), the job/task run IDs in
-# MAGIC the deployed sample notebook output, and the dev-prefixed job name. The YAML
+# MAGIC Observe: job-level parameters (`catalog`, `schema`), their values in the
+# MAGIC deployed sample notebook output, and the dev-prefixed job name. The YAML
 # MAGIC has no explicit retry policy. Choose one for your design exercise. Development mode prefixes
 # MAGIC resource names and pauses the periodic trigger. A production target would explicitly configure
 # MAGIC its deployment path, identity, and trigger state.
@@ -78,8 +77,8 @@ df.agg({"value": "avg"}).show()
 # MAGIC
 # MAGIC ## Deliverable
 # MAGIC
-# MAGIC Add a markdown cell with: deployed job URL, successful run ID and the job/task
-# MAGIC run IDs from the deployed sample notebook task output, the DAG
+# MAGIC Add a markdown cell with: `<job-url>`, `<job-run-id>`, and `<task-run-id>` placeholders,
+# MAGIC the DAG
 # MAGIC design paragraph (ingest → train → evaluate: task types, dependencies,
 # MAGIC chosen retry policy), and what the dev configuration changes compared with a hypothetical production deployment.
 
@@ -87,6 +86,6 @@ df.agg({"value": "avg"}).show()
 # MAGIC %md
 # MAGIC ## Worked deliverable (example)
 # MAGIC
-# MAGIC Job link: `https://<workspace>/jobs/<job-id>` and run link: `https://<workspace>/jobs/<job-id>/runs/<run-id>` are synthetic URL shapes. Replace both with links from your dev deployment/run. Record the job and task run IDs printed in the deployed sample notebook task output. The DAG in this bundle is notebook → (`python_wheel_task` and `refresh_pipeline` in parallel). A separate ingest → train → evaluate design could use a notebook ingest task, Python wheel training task, and notebook evaluation task with explicit dependencies and a chosen retry policy for transient failures.
+# MAGIC Job link: `<job-url>` and run link: `<run-url>` are redacted examples. Keep actual workspace URLs and IDs in the workspace only. The DAG in this bundle is notebook → (`python_wheel_task` and `refresh_pipeline` in parallel). A separate ingest → train → evaluate design could use a notebook ingest task, Python wheel training task, and notebook evaluation task with explicit dependencies and a chosen retry policy for transient failures.
 # MAGIC
 # MAGIC The `dev` target prefixes resource names and pauses the periodic trigger. For production, I would explicitly configure the deployment path, identity, and trigger state. After saving the evidence, clean up your personal dev bundle according to the lesson.

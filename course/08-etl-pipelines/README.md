@@ -14,7 +14,7 @@ Follow the lesson, complete the notebook exercises, and submit the requested evi
 
 - Executed notebook with bronze/silver/gold tables in
   `<catalog>.<personal_schema>`.
-- A markdown cell listing the three fully-qualified table names and the row counts,
+- A markdown cell listing the three logical table names and synthetic row counts,
   plus one sentence on where you'd set the Auto Loader checkpoint.
 
 ## Access, expected result, and cleanup

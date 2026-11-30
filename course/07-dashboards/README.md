@@ -13,7 +13,7 @@ Build and publish a dashboard from curated datasets.
 Follow the lesson, complete the notebook exercises, and submit the requested evidence:
 
 - Executed notebook creating the curated view.
-- Published dashboard URL in a markdown cell.
+- Redacted dashboard URL and intended audience category in a markdown cell.
 - One markdown paragraph: which widget you'd add for "ops health" and why.
 
 ## Access, expected result, and cleanup

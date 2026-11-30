@@ -38,8 +38,8 @@ spark.sql(f"DESCRIBE TABLE EXTENDED {src}.orders").show(80, truncate=False)
 # MAGIC ## Example observation template
 # MAGIC
 # MAGIC ```text
-# MAGIC Genie One: record the actual answer and any SQL/citations the UI shows.
-# MAGIC Genie Code: separately record any generated query or explanation, after reviewing it.
+# MAGIC Genie One: summarize the answer and any SQL/citations shown for the course's synthetic data.
+# MAGIC Genie Code: summarize any generated query or explanation after review; omit workspace-specific names and IDs.
 # MAGIC Conflict: hypothetical example — one generated query includes pending orders in revenue.
 # MAGIC Do not claim a real conflict unless you observed it.
 # MAGIC Certification: do not certify this synthetic personal-schema table.

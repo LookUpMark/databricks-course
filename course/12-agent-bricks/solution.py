@@ -19,7 +19,7 @@
 # MAGIC ```
 # MAGIC
 # MAGIC `agentbricks dev` is the local iteration step. Deploy provisions declared resources and
-# MAGIC returns a URL; only record that URL if the command actually succeeds. This sample makes
+# MAGIC returns a URL; inspect it only if the command succeeds, and use `<deployment-url>` in notes. This sample makes
 # MAGIC no claim that an app was deployed. The CLI is Beta; the named Databricks CLI profile
 # MAGIC authenticates the target workspace, with no separate workspace-switch step. Deployment
 # MAGIC remains optional and permission-dependent. See the [official Agent Bricks CLI guide](https://docs.databricks.com/aws/en/agents/custom-agents/agent-bricks-cli).
@@ -51,4 +51,4 @@
 # MAGIC
 # MAGIC Governance example: bind only approved tools and least-privilege data. Do not permit
 # MAGIC destructive SQL, arbitrary external writes, or access to unrelated schemas. State whether
-# MAGIC the observed result is “local run only”, “deployment unavailable”, or an actual returned URL.
+# MAGIC the observed result is “local run only”, “deployment unavailable”, or `<deployment-url>`.

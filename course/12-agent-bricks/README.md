@@ -12,7 +12,7 @@ Scaffold and run a managed agent; deployment is optional.
 
 Follow the lesson, complete the notebook exercises, and submit the requested evidence:
 
-- Local run evidence, and optionally an `agentbricks deploy` URL if deployment was authorized and actually completed; include the relevant `agent.toml` excerpt.
+- Local run evidence, and optionally a redacted `<deployment-url>` if deployment was authorized and completed; include a fully redacted `agent.toml` excerpt.
 - A note distinguishing the CLI deployment from any unrelated workspace app.
 - One markdown cell: which tools/context would this agent get (Genie? RAG? UC functions?)
   and what it would *never* be allowed to do.

@@ -40,17 +40,17 @@ In the [notebook](databricks_notebook_source.py), run the setup and **Exercise 1
 5. Select **Publish** and choose a [data permission mode](https://docs.databricks.com/aws/en/dashboards/share/share).
    - **Share data permissions** uses the publisher's data and compute permissions. Use it only if you intend to share those results with the selected audience.
    - **Individual data permissions** evaluates data access using each viewer's own permissions. The warehouse uses the publisher's credentials. Grant viewers access to the dashboard and the Unity Catalog objects it queries.
-6. Copy the published URL and share the dashboard with the intended users or group.
-7. Add the URL to the notebook deliverable and explain one additional widget useful for operations health.
+6. Copy the published URL to open the dashboard and share it with the intended users or group.
+7. In the notebook deliverable, use `<dashboard-url>` instead of the actual URL. Explain one additional widget useful for operations health without listing user or group names.
 
 ## Check your work
-The dashboard is published, all three widgets render data from the curated view, and the intended viewers are listed in permissions.
+The dashboard is published, all three widgets render data from the curated view, and its intended audience is set. Keep the actual URL and access list in the workspace.
 
 ## Deliverable
-Record the published dashboard URL and one paragraph proposing an operations-health widget and why it helps.
+Record `<dashboard-url>`, the intended audience category, and one paragraph proposing an operations-health widget and why it helps. Do not copy user or group names into saved notes.
 
 ## Worked solution
-See [solution.py](solution.py) for a complete example with an example deliverable. Replace synthetic links and execution-specific values with evidence from your workspace.
+See [solution.py](solution.py) for a complete example with an example deliverable. Keep its redacted URL shape in saved notes.
 
 ## Cleanup
 

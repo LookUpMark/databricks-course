@@ -1,6 +1,6 @@
 # Course index
 
-Start at 01 and follow the guide in each topic. Read `LESSON.md` before opening the exercise notebook. Complete its deliverable, then review `solution.py`. Workspace links, resource IDs, and permission notes inside solutions are examples to compare with your own evidence.
+Start at 01 and follow the guide in each topic. Read `LESSON.md` before opening the exercise notebook. Complete its deliverable, then review `solution.py`. Workspace links, resource IDs, and permission notes inside solutions are examples. Keep real workspace outputs in the workspace; use placeholders for workspace-specific values in notes saved or shared outside it.
 
 | # | Topic | Main requirement or dependency |
 |---|---|---|

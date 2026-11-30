@@ -15,7 +15,7 @@ Databricks Apps, inspect app **Overview** for URL/status, **Authorization** for 
 and **Share** for existing `CAN USE`/`CAN MANAGE` access; do not change permissions:
 
 - Executed notebook or UI observations: app list (which may be empty).
-- One markdown cell: the app URL(s) you found + permissions notes.
+- One markdown cell: redacted app URL(s) + permission categories, with no user or group names.
 - One paragraph explaining which pattern fits the project and why. Consider an analytics
   dashboard over Unity Catalog, an operational app backed by Lakebase, or an agent interface
   powered by Agent Bricks.

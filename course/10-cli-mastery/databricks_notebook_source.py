@@ -58,9 +58,9 @@
 # MAGIC ## Deliverable
 # MAGIC
 # MAGIC Run the commands in the walkthrough and add a Markdown cell with the command transcript and
-# MAGIC key outputs: CLI version and profile details, workspace export confirmation, exact job name and
-# MAGIC ID, run ID and observed status, and volume listing. This command walkthrough is the deliverable;
+# MAGIC key outputs: CLI version and authentication type, workspace export confirmation, redacted job/run
+# MAGIC references and observed status, and redacted volume path. This command walkthrough is the deliverable;
 # MAGIC do not create a shell script.
 # MAGIC
 # MAGIC Also name one Databricks CLI command you would use in CI/CD and explain why. Remove any
-# MAGIC token values or unrelated private workspace details from the recorded output.
+# MAGIC token values and workspace-specific hosts, paths, names, IDs, or URLs from the recorded output.

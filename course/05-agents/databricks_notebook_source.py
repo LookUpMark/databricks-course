@@ -100,6 +100,6 @@ print("Open the experiment in Machine Learning → Experiments and select Traces
 # MAGIC
 # MAGIC ## Deliverable
 # MAGIC
-# MAGIC In a Markdown cell, record the MLflow run link, the trace link or ID if available, and one
+# MAGIC In a Markdown cell, record redacted placeholders for the MLflow run and trace links or IDs, and one
 # MAGIC tool-grounded question and answer. Add a short production plan covering tools, prompts, and
 # MAGIC evaluation criteria. Include a model URI only if you separately logged a deployable artifact.

@@ -47,7 +47,7 @@ if not _IDENTIFIER.fullmatch(catalog) or not _IDENTIFIER.fullmatch(schema):
 # MAGIC In an authenticated terminal, run `databricks postgres list-projects`, then
 # MAGIC `databricks postgres list-branches projects/<PROJECT_ID>` for an observed project ID.
 # MAGIC Results may be empty or unavailable if the feature or permissions are not enabled.
-# MAGIC Record the project and branch actually shown; do not paste credentials here.
+# MAGIC Record whether a project and branch are available; use placeholders for their names and IDs in saved notes.
 
 
 # COMMAND ----------
@@ -103,6 +103,6 @@ spark.sql(f"DESCRIBE TABLE {source_table}").show(truncate=False)
 # MAGIC    metastore `CREATE CATALOG`. Browse/query the read-only registered catalog with serverless
 # MAGIC    SQL warehouse or serverless notebook/job compute; Pro/classic compute is unsupported.
 # MAGIC
-# MAGIC Record the project name, branch, and synced table name, or explain why you skipped the sync.
+# MAGIC Record redacted `<project>`, `<branch>`, and `<synced-table>` references, or explain why you skipped the sync.
 # MAGIC Then one paragraph: which tables would become synced snapshots (read-only, app-facing)
 # MAGIC vs. which would stay in Postgres as the operational source of truth?
