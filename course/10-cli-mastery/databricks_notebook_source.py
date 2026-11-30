@@ -24,10 +24,11 @@
 # MAGIC | `fs ls` | DBFS and `/Volumes/...` paths |
 # MAGIC | `pipelines list` | Lakeflow Spark Declarative Pipelines |
 # MAGIC | `lakeview list` / `lakeview get` | AI/BI Dashboards |
-# MAGIC | `auth describe` | debug authentication |
+# MAGIC | `auth login/switch/profiles/describe` | configure and debug authentication |
 # MAGIC
-# MAGIC Scripting tips: add `-o json`, inspect the JSON shape, check exit codes, and use
-# MAGIC `DATABRICKS_CONFIG_PROFILE=course` for this course workspace. Never log token values.
+# MAGIC Set the CLI default for this computer with `databricks auth switch --profile course`.
+# MAGIC Use `DATABRICKS_CONFIG_PROFILE=course` to select it explicitly for a shell session.
+# MAGIC Scripting tips: add `-o json`, inspect the JSON shape, check exit codes, and never log token values.
 
 # COMMAND ----------
 # MAGIC %md
@@ -35,6 +36,8 @@
 # MAGIC
 # MAGIC ```bash
 # MAGIC databricks --version
+# MAGIC databricks auth switch --profile course
+# MAGIC databricks auth profiles
 # MAGIC databricks auth describe --profile course
 # MAGIC databricks workspace export-dir '/Workspace/Users/your-email/databricks-course' ./course-copy
 # MAGIC databricks jobs list -o json | jq -r '(if type == "array" then . else .jobs // [] end)[] | .settings.name'

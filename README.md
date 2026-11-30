@@ -37,6 +37,8 @@ cd databricks-course
 
 databricks --version
 databricks auth login --host 'https://YOUR_WORKSPACE_HOST' --profile course
+databricks auth switch --profile course
+databricks auth profiles
 export DATABRICKS_CONFIG_PROFILE=course
 databricks auth describe --profile course
 
@@ -53,6 +55,7 @@ databricks bundle run sample_job --target dev
 In PowerShell, set the profile and bundle variables in the current session before running `task validate` or another bundle command:
 
 ```powershell
+databricks auth switch --profile course
 $env:DATABRICKS_CONFIG_PROFILE = 'course'
 $env:BUNDLE_VAR_catalog = 'your_writable_catalog'
 $env:BUNDLE_VAR_schema = 'course_yourname'
@@ -61,6 +64,8 @@ task validate
 ```
 
 Use the writable catalog and existing schema you selected in topic 02. These environment variables last for the current PowerShell session.
+
+`databricks auth switch --profile course` makes `course` the CLI's default profile on this computer. The `DATABRICKS_CONFIG_PROFILE` assignment selects it explicitly for the current shell session.
 
 - **Authentication** uses the named CLI profile on your machine. `auth describe` lets you check the host with credentials masked. If you see a different workspace, inspect your active profile and any Databricks auth environment overrides before deploying.
 - **Validate** checks bundle configuration and resolves resource references. To preview the uploaded files, use `databricks bundle sync --target dev --dry-run`.

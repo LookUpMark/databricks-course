@@ -8,6 +8,7 @@
 # MAGIC This sample uses the course development bundle only. From the repository root:
 # MAGIC
 # MAGIC ```bash
+# MAGIC databricks auth switch --profile course
 # MAGIC export DATABRICKS_CONFIG_PROFILE=course
 # MAGIC export BUNDLE_VAR_catalog='your_writable_catalog'
 # MAGIC export BUNDLE_VAR_schema='course_yourname'
