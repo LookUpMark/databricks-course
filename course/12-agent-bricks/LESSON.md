@@ -194,6 +194,14 @@ Before deploying, review these permissions with the instructor or workspace owne
 
 Deployment grants the app identity access to resources declared directly in agent.toml; it does not infer every downstream permission. Review the app service principal's grants and the effective user permissions before exposing the URL.
 
+#### Free Edition deployment limitation
+
+The default `server = "agentbricks"` uses `DurableAgentServer`. Each deployment provisions a persistent, Lakebase-backed Runtime Store for invocation requests, status, events, and results. This Runtime Store is separate from the optional managed memory and session stores, so unbinding memory and sessions does not remove the Runtime Store requirement. See [Agent Runtime](https://docs.databricks.com/aws/en/agents/deploy/agent-runtime).
+
+On Databricks Free Edition, deployment with Agent Bricks CLI 0.11.0 has been observed to fail with `Scale-to-zero must be enabled for this workspace tier`. When this occurs, the workspace is rejecting the scale-to-zero setup required by the managed runtime; repeating the deploy or unbinding memory and sessions does not address it. Record the deployment as **not deployed** and use an instructor-approved workspace tier that supports the Runtime Store.
+
+To remain on Free Edition, a custom server is an alternative to investigate: scaffold a separate project with `agentbricks init --server custom` and give it a new deployment name. The custom server does not provision the managed Runtime Store and is foreground-only; it does not provide `DurableAgentServer`'s streaming/background invocation or durable run recovery. It also requires its own HTTP and authentication implementation, including request-user access for tools configured with `auth = "user"`. This is an architecture migration, not a deployment flag. See the [Agent Bricks CLI guide](https://docs.databricks.com/aws/en/agents/custom-agents/agent-bricks-cli).
+
 Only after the project passes local checks and deployment is authorized, run this from the project directory:
 
 ~~~bash
