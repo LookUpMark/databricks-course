@@ -29,48 +29,50 @@ Keep the topic 02 volume through topic 10 and the topic 03 `orders` table throug
 
 ## Run the bundle
 
-Install the [current Databricks CLI](https://docs.databricks.com/aws/en/dev-tools/cli/install) (the bundle requires 1.21.0 or newer) and run these commands in a **local Bash terminal** from the cloned repository. Replace the example workspace URL, catalog, and schema with your own values. The course accepts letters, digits, and underscores in catalog and schema names, starting with a letter or underscore. The schema must exist before you deploy the bundle. See the [topic 09 prerequisites](course/09-lakeflow-jobs/LESSON.md#before-you-start) for pipeline privileges.
+Install the [current Databricks CLI](https://docs.databricks.com/aws/en/dev-tools/cli/install) (the bundle requires 1.21.0 or newer) and run these commands in a **local Bash terminal** from the cloned repository. Create `.env` from `.env.example` only if you do not already have a local `.env`, then edit it and set `BUNDLE_VAR_catalog` and `BUNDLE_VAR_schema` to your own existing writable catalog and schema. The course accepts letters, digits, and underscores in these names, starting with a letter or underscore. The schema must exist before you deploy the bundle. `.env` is ignored by Git; keep tokens and other credentials in the Databricks CLI profile, not in this file. See the [topic 09 prerequisites](course/09-lakeflow-jobs/LESSON.md#before-you-start) for pipeline privileges.
 
 ```bash
 git clone https://github.com/LookUpMark/databricks-course.git
 cd databricks-course
+if [ ! -f .env ]; then cp .env.example .env; fi
+# Edit .env: uncomment BUNDLE_VAR_catalog and BUNDLE_VAR_schema and set your real identifiers.
+
+set -a
+source .env
+set +a
 
 databricks --version
 databricks auth login --host 'https://YOUR_WORKSPACE_HOST' --profile course
 databricks auth switch --profile course
 databricks auth profiles
-export DATABRICKS_CONFIG_PROFILE=course
 databricks auth describe --profile course
-
-export BUNDLE_VAR_catalog='your_writable_catalog'
-export BUNDLE_VAR_schema='course_yourname'
 
 uv python install 3.12
 uv sync --locked --no-dev
 databricks bundle validate --target dev
 databricks bundle deploy --target dev
-databricks bundle run sample_job --target dev
+databricks bundle run --target dev sample_job
 ```
 
-In PowerShell, set the profile and bundle variables in the current session before running `task validate` or another bundle command:
+In PowerShell, copy `.env.example` to `.env`, edit the two `BUNDLE_VAR_...` entries, then run the Databricks commands through Go Task. These Databricks tasks load `.env` automatically:
 
 ```powershell
+if (-not (Test-Path -LiteralPath '.env')) { Copy-Item .env.example .env }
+# Edit .env and set BUNDLE_VAR_catalog and BUNDLE_VAR_schema to your real identifiers.
 databricks auth switch --profile course
-$env:DATABRICKS_CONFIG_PROFILE = 'course'
-$env:BUNDLE_VAR_catalog = 'your_writable_catalog'
-$env:BUNDLE_VAR_schema = 'course_yourname'
-
 task validate
+task deploy-dev
+task run-job -- sample_job
 ```
 
-Use the writable catalog and existing schema you selected in topic 02. These environment variables last for the current PowerShell session.
+The Databricks CLI does not load `.env` on its own. The Bash example sources it before direct CLI commands; Go Task loads it for the Databricks tasks above. In PowerShell, set the variables in the current session if you want to call `databricks bundle ...` directly instead of using Task.
 
-`databricks auth switch --profile course` makes `course` the CLI's default profile on this computer. The `DATABRICKS_CONFIG_PROFILE` assignment selects it explicitly for the current shell session.
+`databricks auth switch --profile course` makes `course` the CLI's default profile on this computer. `DATABRICKS_CONFIG_PROFILE=course` in `.env` also selects it explicitly for Go Task commands.
 
 - **Authentication** uses the named CLI profile on your machine. `auth describe` lets you check the host with credentials masked. If you see a different workspace, inspect your active profile and any Databricks auth environment overrides before deploying.
 - **Validate** checks bundle configuration and resolves resource references. To preview the uploaded files, use `databricks bundle sync --target dev --dry-run`.
 - **Deploy** builds the `playbook` wheel with `uv`, uploads the job notebook and pipeline sources, and creates a personal development copy of the job and pipeline. The workspace puts it under your user folder's `.bundle/databricks_course/dev` path by default. The development resource names have a `[dev …]` prefix and the periodic trigger is paused. Use one checkout per workspace identity for this lab. Two checkouts deployed by the same user to the same target share the default deployment path.
-- **Run** starts `sample_job` manually. Open the run URL in **Jobs & Pipelines** and inspect the task graph. After the notebook checks the schema and previews five rows, the wheel task and pipeline task run in parallel. The wheel previews NYC taxi trips, and the pipeline refreshes the trips view and its dependent fares aggregate. Keep the deployed catalog and schema for the run. To change the destination for the entire DAG, update both `BUNDLE_VAR_*` values and redeploy `dev`. [Topic 09](course/09-lakeflow-jobs/LESSON.md) explains how tasks receive parameters. [Topic 10](course/10-cli-mastery/LESSON.md) shows how to inspect runs from the terminal.
+- **Run** starts `sample_job` manually. Open the run URL in **Jobs & Pipelines** and inspect the task graph. After the notebook checks the schema and previews five rows, the wheel task and pipeline task run in parallel. The wheel previews NYC taxi trips, and the pipeline refreshes the trips view and its dependent fares aggregate. Keep the deployed catalog and schema for the run. A `--params` override changes job parameters for that run, but the pipeline destination remains the values from the last deployment. To change the destination for the entire DAG, update both `BUNDLE_VAR_*` values and redeploy `dev`. [Topic 09](course/09-lakeflow-jobs/LESSON.md) explains how tasks receive parameters. [Topic 10](course/10-cli-mastery/LESSON.md) shows how to inspect runs from the terminal.
 - **Clean up** with `databricks bundle destroy --target dev` when you have finished both labs. Check the workspace, target, and confirmation prompt first. The command permanently deletes the job and pipeline from that deployment. Check your personal UC schema separately for course tables, views, and volumes, and delete only the assets you created and no longer need.
 
 If deployment fails, read the first error. Common checks are CLI version, the active profile, the two bundle variables, permission to write to the selected schema, serverless availability, and access to the sample taxi table. The [bundle walkthrough](docs/overview/pipelines.md) explains how each resource is wired.

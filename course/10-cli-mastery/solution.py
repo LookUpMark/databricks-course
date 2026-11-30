@@ -8,12 +8,11 @@
 # MAGIC This sample uses the course development bundle only. From the repository root:
 # MAGIC
 # MAGIC ```bash
+# MAGIC # Use the .env values configured in topic 09.
+# MAGIC set -a; source .env; set +a
 # MAGIC databricks auth switch --profile course
-# MAGIC export DATABRICKS_CONFIG_PROFILE=course
-# MAGIC export BUNDLE_VAR_catalog='your_writable_catalog'
-# MAGIC export BUNDLE_VAR_schema='course_yourname'
 # MAGIC databricks bundle validate --target dev
-# MAGIC databricks bundle run sample_job --target dev
+# MAGIC databricks bundle run --target dev sample_job
 # MAGIC ```
 # MAGIC
 # MAGIC The resource key is `sample_job`; in DAB development mode its display name is

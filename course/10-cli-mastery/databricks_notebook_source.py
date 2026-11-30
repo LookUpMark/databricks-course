@@ -41,11 +41,10 @@
 # MAGIC databricks auth describe --profile course
 # MAGIC databricks workspace export-dir '/Workspace/Users/your-email/databricks-course' ./course-copy
 # MAGIC databricks jobs list -o json | jq -r '(if type == "array" then . else .jobs // [] end)[] | .settings.name'
-# MAGIC export DATABRICKS_CONFIG_PROFILE=course
-# MAGIC export BUNDLE_VAR_catalog='your_writable_catalog'
-# MAGIC export BUNDLE_VAR_schema='course_yourname'
-# MAGIC databricks bundle run sample_job --target dev  # DAB dev display: [dev <workspace-user-short-name>] sample_job
-# MAGIC databricks fs ls 'dbfs:/Volumes/your_writable_catalog/course_yourname/playbook_files'
+# MAGIC # Use the .env values configured in topic 09:
+# MAGIC set -a; source .env; set +a
+# MAGIC databricks bundle run --target dev sample_job  # DAB dev display: [dev <workspace-user-short-name>] sample_job
+# MAGIC databricks fs ls "dbfs:/Volumes/$BUNDLE_VAR_catalog/$BUNDLE_VAR_schema/playbook_files"
 # MAGIC ```
 
 # COMMAND ----------

@@ -13,36 +13,42 @@ The pipeline's run-as identity needs `USE CATALOG`, `USE SCHEMA`, and `CREATE MA
    **Order inside the pipeline:** the `glob` in `playbook_etl.pipeline.yml` loads both transformation files; its file order does not control execution. Lakeflow builds a dataset dependency graph from the reads in the source files. `sample_trips_playbook.py` reads `samples.nyctaxi.trips`, and `sample_zones_playbook.py` reads the pipeline dataset `sample_trips_playbook`, so Lakeflow computes the trips view before the zones aggregate. Datasets without a dependency may run in parallel.
 
    Lakeflow also supports explicit flow ordering with `depends_on` on `@dp.append_flow` and `@dp.update_flow`. This feature is in Public Preview and requires the pipeline `PREVIEW` channel. It starts a dependent flow only after its predecessor completes successfully; it is not a general sequence setting for all datasets. The two transformations in this lab are `@dp.materialized_view` definitions, which do not accept this flow-level option. Their order comes from the actual table read above. See [flow ordering with `depends_on`](https://docs.databricks.com/aws/en/ldp/flows-depends-on) and the [`@dp.materialized_view` reference](https://docs.databricks.com/aws/en/ldp/developer/ldp-python-ref-materialized-view).
-2. From the bundle repository root, select the named CLI profile and provide the catalog and your pre-created writable schema:
+2. From the bundle repository root, prepare local configuration using the checked-in template:
    ```bash
-   export DATABRICKS_CONFIG_PROFILE=course
-   export BUNDLE_VAR_catalog='your_writable_catalog'
-   export BUNDLE_VAR_schema="your_writable_schema"
+   if [ ! -f .env ]; then cp .env.example .env; fi
+   # Edit .env: set BUNDLE_VAR_catalog and BUNDLE_VAR_schema to your real identifiers.
+   databricks auth switch --profile course
+   set -a
+   source .env
+   set +a
    databricks bundle validate --target dev
    ```
-   Replace both placeholders with the real catalog and schema identifiers. Use letters, digits, and underscores, starting with a letter or underscore. Inspect validation errors before deployment.
-
-   Alternatively, store the catalog and schema values for `dev` in a local override file so you do not need to export them in each terminal session. From the repository root, create `.databricks/bundle/dev/variable-overrides.json` (create the parent directories if needed) with:
-   ```json
-   {
-     "catalog": "your_writable_catalog",
-     "schema": "your_writable_schema"
-   }
-   ```
-   Replace the placeholders with your real identifiers. Use either this file or the two `BUNDLE_VAR_...` exports above. If those environment variables are already set, unset them with `unset BUNDLE_VAR_catalog BUNDLE_VAR_schema`; environment variables take precedence over the override file. The `.databricks/` directory is ignored by Git, so this personal file stays local.
+   Set both values to an existing writable catalog and schema, using letters, digits, and underscores, starting with a letter or underscore. The schema must already exist. `.env` is ignored by Git and should contain no credentials; the Databricks CLI profile handles authentication. Bash users running only Go Task commands can omit `source .env` because the Databricks tasks load it automatically. Keep `source .env` when calling the Databricks CLI directly or using the shell variables in the parameter example below. In PowerShell, use `task validate` after editing `.env`.
 3. Continue only after `bundle validate` succeeds and its output has no unresolved errors. Deploy and run only the dev target:
    ```bash
    databricks bundle deploy --target dev
-   databricks bundle run sample_job --target dev
+   databricks bundle run --target dev sample_job
    ```
    Wait for the command to return a run URL or ID.
+
+   The Go Task equivalents are:
+   ```bash
+   task deploy-dev
+   task run-job -- sample_job
+   ```
+
+   To pass explicit job parameters for one run, put `--params` before the job key. These Bash examples use the same values loaded from `.env`:
+   ```bash
+   databricks bundle run --target dev --params "catalog=$BUNDLE_VAR_catalog,schema=$BUNDLE_VAR_schema" sample_job
+   task run-job -- --params "catalog=$BUNDLE_VAR_catalog,schema=$BUNDLE_VAR_schema" sample_job
+   ```
 4. Open the run URL in the workspace UI. Inspect task status, dependency graph, compute, parameters, logs, and output. Confirm the run succeeded. In the [notebook task](../../src/sample_notebook.py) output, record the `Job run ID` and `Task run ID` printed by the sample notebook; these are passed using supported dynamic value references.
 5. In **Jobs & Pipelines**, find the deployed job whose name starts with `[dev` and ends with `sample_job`; the middle part is your workspace user short name, so do not search for the angle-bracket text literally. Compare the displayed name with the `sample_job` resource key.
 6. Design a separate three-task ingest → train → evaluate DAG in a Markdown cell. Specify task types, dependencies, and a sensible retry policy; also state what the `dev` target changed.
 
 ### How catalog and schema reach the tasks
 
-A job run override of `catalog` or `schema` changes the notebook widgets and wheel arguments. The pipeline task runs the existing pipeline, which publishes to the catalog and schema set when the bundle was deployed. For the lab, run with the deployed defaults. To move the whole DAG to another personal schema, update the values using either the `BUNDLE_VAR_...` exports or the `dev` override file described in step 2, then redeploy `dev` before running again. See [job parameter pushdown](https://docs.databricks.com/aws/en/jobs/job-parameters#job-parameter-pushdown) and [pipeline destinations](https://docs.databricks.com/aws/en/ldp/target-schema).
+A job run override of `catalog` or `schema` changes the notebook widgets and wheel arguments for that run. The pipeline task runs the existing pipeline, which publishes to the catalog and schema set when the bundle was deployed. For the lab, use the deployed defaults or pass the same values from `.env` as shown above. To move the whole DAG to another personal schema, update both `BUNDLE_VAR_...` values in `.env`, validate, and redeploy `dev` before running again. A run-time `--params` override alone does not change the pipeline destination. See [job parameter pushdown](https://docs.databricks.com/aws/en/jobs/job-parameters#job-parameter-pushdown) and [pipeline destinations](https://docs.databricks.com/aws/en/ldp/target-schema).
 
 ## How a production target would differ
 

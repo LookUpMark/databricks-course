@@ -10,7 +10,7 @@
 # MAGIC
 # MAGIC You can run this interactively too, but the deliverable is a **job run**:
 # MAGIC `databricks bundle deploy --target dev` then
-# MAGIC `databricks bundle run sample_job --target dev`.
+# MAGIC `databricks bundle run --target dev sample_job`.
 
 # COMMAND ----------
 import re
@@ -50,12 +50,21 @@ df.agg({"value": "avg"}).show()
 # MAGIC ## Exercise 3-4 — deploy & run the bundle job (from your terminal)
 # MAGIC
 # MAGIC ```bash
-# MAGIC export DATABRICKS_CONFIG_PROFILE=course
-# MAGIC export BUNDLE_VAR_catalog='your_writable_catalog'
-# MAGIC export BUNDLE_VAR_schema='course_yourname'
+# MAGIC if [ ! -f .env ]; then cp .env.example .env; fi
+# MAGIC # Edit .env and set BUNDLE_VAR_catalog and BUNDLE_VAR_schema to your real identifiers.
+# MAGIC databricks auth switch --profile course
+# MAGIC set -a; source .env; set +a
 # MAGIC databricks bundle validate --target dev
 # MAGIC databricks bundle deploy --target dev
-# MAGIC databricks bundle run sample_job --target dev
+# MAGIC databricks bundle run --target dev sample_job
+# MAGIC # Go Task equivalents (Task loads .env automatically):
+# MAGIC task validate
+# MAGIC task deploy-dev
+# MAGIC task run-job -- sample_job
+# MAGIC # One-run parameter override (use instead of the default run above):
+# MAGIC databricks bundle run --target dev --params "catalog=$BUNDLE_VAR_catalog,schema=$BUNDLE_VAR_schema" sample_job
+# MAGIC # Equivalent Go Task wrapper:
+# MAGIC task run-job -- --params "catalog=$BUNDLE_VAR_catalog,schema=$BUNDLE_VAR_schema" sample_job
 # MAGIC ```
 # MAGIC Observe: job-level parameters (`catalog`, `schema`), the job/task run IDs in
 # MAGIC the deployed sample notebook output, and the dev-prefixed job name. The YAML
@@ -65,7 +74,7 @@ df.agg({"value": "avg"}).show()
 # MAGIC
 # MAGIC Keep the deployed `catalog` and `schema` values for the run. A run override affects the notebook
 # MAGIC and wheel. The pipeline uses the catalog and schema from deployment. Change the bundle variables
-# MAGIC and redeploy `dev` to change the destination for the whole DAG.
+# MAGIC in `.env` and redeploy `dev` to change the destination for the whole DAG.
 # MAGIC
 # MAGIC ## Deliverable
 # MAGIC
