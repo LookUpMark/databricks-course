@@ -1,8 +1,7 @@
 # Databricks notebook source
 # Assignment 10 - CLI Mastery.
-# Companion notebook: documents and exercises the CLI workflow that pairs with
-# the terminal. The deliverable is a shell script (see README) - this notebook
-# records the lesson and lets you paste/verify CLI results in-cell.
+# Companion notebook for the terminal CLI walkthrough. The deliverable is the
+# executed command sequence and observed results recorded in this notebook.
 
 # COMMAND ----------
 # MAGIC %md
@@ -32,7 +31,7 @@
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## Exercise 1-4 — run these locally (not `%sh`, keep auth on your host)
+# MAGIC ## Walkthrough — run these commands locally (not `%sh`)
 # MAGIC
 # MAGIC ```bash
 # MAGIC databricks --version
@@ -44,6 +43,13 @@
 # MAGIC # Use the .env values configured in topic 09:
 # MAGIC set -a; source .env; set +a
 # MAGIC databricks bundle run --target dev sample_job  # DAB dev display: [dev <workspace-user-short-name>] sample_job
+# MAGIC JOB_NAME='[dev <workspace-user-short-name>] sample_job'
+# MAGIC databricks jobs list --name "$JOB_NAME" -o json | jq -r '(if type == "array" then . else .jobs // [] end)[] | [.settings.name, (.job_id | tostring)] | @tsv'
+# MAGIC JOB_ID='<job-id from the matching row>'
+# MAGIC databricks jobs get "$JOB_ID" -o json | jq '{job_id, name: .settings.name}'
+# MAGIC databricks jobs list-runs --job-id "$JOB_ID" --limit 1 -o json
+# MAGIC RUN_ID='<run-id from the first result>'
+# MAGIC databricks jobs get-run "$RUN_ID" -o json | jq '{run_id, start_time, status}'
 # MAGIC databricks fs ls "dbfs:/Volumes/$BUNDLE_VAR_catalog/$BUNDLE_VAR_schema/playbook_files"
 # MAGIC ```
 
@@ -51,19 +57,10 @@
 # MAGIC %md
 # MAGIC ## Deliverable
 # MAGIC
-# MAGIC Write `latest-job-state.sh`. The script should take the exact display name as
-# MAGIC its argument, list jobs as JSON, find exactly one match, and display the state of its latest-started
-# MAGIC run. Handle missing and ambiguous jobs and jobs with no runs. Read the run's `status` and
-# MAGIC support legacy `state` fields for older responses.
+# MAGIC Run the commands in the walkthrough and add a Markdown cell with the command transcript and
+# MAGIC key outputs: CLI version and profile details, workspace export confirmation, exact job name and
+# MAGIC ID, run ID and observed status, and volume listing. This command walkthrough is the deliverable;
+# MAGIC do not create a shell script.
 # MAGIC
-# MAGIC Start with:
-# MAGIC
-# MAGIC ```bash
-# MAGIC #!/usr/bin/env bash
-# MAGIC set -euo pipefail
-# MAGIC job_name="$1"
-# MAGIC databricks jobs list -o json
-# MAGIC # Add exact-name selection and jobs list-runs here.
-# MAGIC ```
-# MAGIC
-# MAGIC Explain which Databricks CLI command you would use in CI/CD and why.
+# MAGIC Also name one Databricks CLI command you would use in CI/CD and explain why. Remove any
+# MAGIC token values or unrelated private workspace details from the recorded output.

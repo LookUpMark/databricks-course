@@ -1,62 +1,51 @@
 # Databricks notebook source
-# Worked solution for Assignment 10. Run terminal commands on your host shell.
+# Worked solution for Assignment 10. Run the commands in a local terminal.
 
 # COMMAND ----------
 # MAGIC %md
 # MAGIC # Assignment 10 — Worked solution
 # MAGIC
-# MAGIC This sample uses the course development bundle only. From the repository root:
+# MAGIC This example shows the command walkthrough and the evidence to record. Run the commands from
+# MAGIC the repository root using the `.env` configured in topic 09. Replace the example paths, job
+# MAGIC name, and IDs with values from your workspace.
 # MAGIC
 # MAGIC ```bash
-# MAGIC # Use the .env values configured in topic 09.
 # MAGIC set -a; source .env; set +a
+# MAGIC databricks --version
 # MAGIC databricks auth switch --profile course
-# MAGIC databricks bundle validate --target dev
+# MAGIC databricks auth describe --profile course
+# MAGIC databricks workspace list '/Workspace/Users/<your-email>'
+# MAGIC databricks workspace export-dir '<workspace-path>' '<local-path>'
+# MAGIC databricks jobs list -o json | jq -r '(if type == "array" then . else .jobs // [] end)[] | .settings.name'
 # MAGIC databricks bundle run --target dev sample_job
+# MAGIC JOB_NAME='[dev <workspace-user-short-name>] sample_job'
+# MAGIC databricks jobs list --name "$JOB_NAME" -o json | jq -r '(if type == "array" then . else .jobs // [] end)[] | [.settings.name, (.job_id | tostring)] | @tsv'
+# MAGIC JOB_ID='<job-id from the matching row>'
+# MAGIC databricks jobs get "$JOB_ID" -o json | jq '{job_id, name: .settings.name}'
+# MAGIC databricks jobs list-runs --job-id "$JOB_ID" --limit 1 -o json
+# MAGIC RUN_ID='<run-id from the first result>'
+# MAGIC databricks jobs get-run "$RUN_ID" -o json | jq '{run_id, start_time, status}'
+# MAGIC databricks fs ls "dbfs:/Volumes/$BUNDLE_VAR_catalog/$BUNDLE_VAR_schema/playbook_files"
 # MAGIC ```
 # MAGIC
-# MAGIC The resource key is `sample_job`; in DAB development mode its display name is
-# MAGIC `[dev <workspace-user-short-name>] sample_job`. Replace the placeholder with the
-# MAGIC exact identity short name shown by your deployment. Volume
-# MAGIC example: `dbfs:/Volumes/<catalog>/<schema>/playbook_files`. Auth diagnostics can
-# MAGIC contain sensitive data: `databricks auth describe --profile course` should be inspected
-# MAGIC locally, and only host/profile/auth type should be copied into course notes.
+# MAGIC `jobs list-runs` returns runs in descending start-time order, so the first result is the latest.
+# MAGIC Record `status.life_cycle_state` and, for a completed run, `status.result_state`. The API marks
+# MAGIC the older `state` field as deprecated. The CLI `--name` filter is exact and case-insensitive.
+# MAGIC See the [Databricks jobs CLI reference](https://docs.databricks.com/aws/en/dev-tools/cli/reference/jobs-commands)
+# MAGIC and [Jobs API run fields](https://docs.databricks.com/api/jobs/v2/run).
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## Runnable shell deliverable
+# MAGIC ## Example deliverable (illustrative)
 # MAGIC
-# MAGIC Save as `latest-job-state.sh`, pass the exact displayed job name as the first argument, and run
-# MAGIC from an authenticated terminal with `jq` installed. It handles array and object responses,
-# MAGIC zero or multiple exact matches, and an empty run list. It selects the run with the most recent
-# MAGIC start time and reads the current or legacy run status fields.
+# MAGIC Record the actual command transcript and outputs from your workspace in the companion notebook.
+# MAGIC This sample uses placeholders and is not a live run.
 # MAGIC
-# MAGIC ```bash
-# MAGIC #!/usr/bin/env bash
-# MAGIC set -euo pipefail
-# MAGIC if [[ $# -ne 1 ]]; then
-# MAGIC   printf 'Usage: %s "exact job display name"\n' "$0" >&2
-# MAGIC   exit 1
-# MAGIC fi
-# MAGIC job_name=$1
-# MAGIC matches=$(databricks jobs list -o json | jq --arg name "$job_name" '
-# MAGIC   (if type == "array" then . else .jobs // [] end)
-# MAGIC   | map(select(.settings.name == $name))')
-# MAGIC if [[ $(jq length <<< "$matches") -ne 1 ]]; then
-# MAGIC   printf 'Expected one job named "%s", found %s\n' "$job_name" "$(jq length <<< "$matches")" >&2
-# MAGIC   exit 1
-# MAGIC fi
-# MAGIC job_id=$(jq -er '.[0].job_id' <<< "$matches")
-# MAGIC databricks jobs list-runs --job-id "$job_id" -o json | jq -er --arg name "$job_name" --arg id "$job_id" '
-# MAGIC   (if type == "array" then . else .runs // [] end)
-# MAGIC   | if length == 0 then error("no runs found") else max_by(.start_time // 0) end
-# MAGIC   | (.status.termination_details.code // .state.result_state // .status.state
-# MAGIC      // .state.life_cycle_state // "unknown") as $state
-# MAGIC   | "job=\($name) id=\($id) state=\($state) start=\(.start_time // "unknown")"
-# MAGIC '
-# MAGIC ```
+# MAGIC - CLI: `<installed version>`; profile: `course`; host and auth type: `<observed values>`.
+# MAGIC - Workspace export: completed; notebook source files found in `<local path>`.
+# MAGIC - Job: `[dev <workspace-user-short-name>] sample_job`; job ID: `<job ID>`.
+# MAGIC - Latest run ID: `<run ID>`; lifecycle status: `<observed life_cycle_state>`; result: `<observed result_state>`.
+# MAGIC - Volume: `dbfs:/Volumes/<catalog>/<schema>/playbook_files`; expected sample file listed.
+# MAGIC - CI/CD command: `databricks bundle validate --target dev`, to catch bundle configuration errors before deployment.
 # MAGIC
-# MAGIC Example output shape (illustrative, not a live result):
-# MAGIC `job=[dev learner] sample_job id=123456 state=SUCCESS start=1730000000000`.
-# MAGIC For CI/CD, `databricks bundle validate --target dev` is a useful pre-deploy check because
-# MAGIC it validates bundle configuration before any deployment changes are made.
+# MAGIC Do not include tokens, client secrets, or unmasked authentication output.

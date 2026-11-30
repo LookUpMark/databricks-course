@@ -6,15 +6,13 @@ Use the CLI for workspace, job, bundle, and volume operations.
 
 - [Step-by-step lesson](LESSON.md)
 - [Databricks notebook](databricks_notebook_source.py)
-- [Worked solution and example deliverable](solution.py)
+- [Worked command walkthrough and example evidence](solution.py)
 
 ## Exercise and deliverable
 
 Follow the lesson, complete the notebook exercises, and submit the requested evidence:
 
-- A shell script (saved in your own repo) that lists jobs, selects the exact
-  development display name shown in your workspace (DAB dev mode prefixes the
-  resource name with `[dev <workspace-user-short-name>]`), and prints its latest-started
-  run state. Use the worked solution as a
-  starting point; do not copy credentials into the script.
-- A markdown cell: which CLI command would you put in CI/CD and why.
+- The executed Databricks CLI walkthrough, recorded in a Markdown cell with the
+  observed job name and ID, latest run ID and status, workspace export, and volume
+  listing. Do not create a shell script or copy credentials into the notebook.
+- A Markdown cell naming one CLI command you would use in CI/CD and explaining why.
