@@ -11,6 +11,23 @@
 # MAGIC The synthetic data and comments below are examples only; they do not establish that
 # MAGIC Genie will use them or that the table is certified or production quality.
 # MAGIC
+# MAGIC %md
+# MAGIC ## Modeled knowledge and learned knowledge
+# MAGIC
+# MAGIC | Modeled | Learned |
+# MAGIC |---|---|
+# MAGIC | Explicit, governed concepts: metric views for measures, domains for organization, Pages for business definitions, and certification for reviewed assets. | Automatically maintained snippets from eligible dashboards, SQL queries, Genie Agents, and usage. |
+# MAGIC | Business-critical definitions are deliberately authored and governed. | Useful signals, but they can be stale or conflict with a modeled definition. |
+# MAGIC
+# MAGIC Modeled knowledge is generally more authoritative when sources conflict. You cannot directly
+# MAGIC edit learned snippets; improve the source asset or define the critical concept as modeled
+# MAGIC knowledge. Genie One and Genie Code search the shared ontology, but they do not necessarily
+# MAGIC expose the same context. Genie Search content is currently used by Genie One, not Genie Code.
+# MAGIC
+# MAGIC In this lab, inspect the orders comments and compare what the two surfaces actually show.
+# MAGIC Do not assume the comment was retrieved, do not create a Page or metric view, and do not
+# MAGIC certify the synthetic table.
+
 # COMMAND ----------
 dbutils.widgets.text("catalog", defaultValue="")
 dbutils.widgets.text("schema", defaultValue="")

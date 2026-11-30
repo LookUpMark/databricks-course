@@ -5,6 +5,24 @@ Worked example: [solution notebook](solution.py).
 ## Before you start
 Open the [assignment notebook](databricks_notebook_source.py) and run its read-only app inventory using the Databricks SDK's configured notebook authentication. If notebook authentication or the SDK call is unavailable, use the workspace UI fallback below and record the limitation. The exercise is observational; do not deploy, start, stop, or delete apps.
 
+## What an app consists of
+
+A Databricks App is hosted application code plus its launch configuration, required workspace resources, runtime compute, and authorization. The app manifest declares the resources the app needs; deployment binds those declarations to actual workspace resources and grants the app identity access. The app runs on managed serverless compute, independently from the notebook compute used to inspect it.
+
+| Concern | What to distinguish |
+|---|---|
+| App code and manifest | Source and launch command describe how the application starts. |
+| App resources | Existing services such as SQL warehouses, model endpoints, jobs, volumes, or secrets that the app is allowed to use. Apps cannot create these resources on demand. |
+| Compute state | Whether the app's managed compute is active or available. |
+| App state | Whether the application is running, stopped, deploying, or crashed. A running app consumes compute; stopped apps preserve configuration without running compute. |
+| App access | CAN USE/CAN MANAGE controls who can open or manage the app. |
+| Data access | App authorization uses the app's service principal; user authorization uses the signed-in user's permissions. These can be used separately or together. |
+| Persistent state | In-memory data and local temporary files do not survive an app restart. Use a governed persistent store such as Unity Catalog tables/Volumes or Lakebase when the product needs durable state. |
+
+The service principal is the app's identity, not the identity of the person browsing its UI. Grant it only the resource permissions it needs. User authorization is useful when a request must respect each caller's Unity Catalog permissions; app authorization is useful for shared operations. App sharing permissions do not automatically grant data access.
+
+This assignment only observes existing apps. It does not exercise deployment, resource configuration, or permission changes. For those workflows, use the approved development workspace and follow the [Databricks Apps lifecycle documentation](https://docs.databricks.com/aws/en/dev-tools/databricks-apps/key-concepts).
+
 ## Walkthrough
 1. Inspect the notebook output. For each visible app, review `name`, `compute_state`, `app_state`, and `url`; either state or URL may be absent. An empty list is a valid observation and may also reflect permissions, so do not treat it as proof that no app exists. Use placeholders for app names and URLs in saved notes.
 2. In the workspace app switcher, open **Databricks Apps**. Compare the UI list with the notebook inventory. Open an app's **Overview** page and inspect its URL and displayed status, if present. Keep the actual URL in the workspace.

@@ -5,6 +5,25 @@ Complete Assignment 03 and have the Genie Agent ID available. Open the [assignme
 
 The separate [Agent mode API](https://docs.databricks.com/api/genie/v1/agent-mode-create-response) streams responses through `/api/2.0/genie/agents/{agent_id}/responses`. The exercise demonstrates Chat mode with polling.
 
+## The request lifecycle and the agent-tool pattern
+
+This notebook uses the Genie Chat mode conversation API. The API path retains the legacy term spaces and a space_id, even though the current workspace object is called a Genie Agent. Keep the actual ID in the widget only.
+
+A Chat mode request is asynchronous:
+
+1. Send a start-conversation request with a question. The response contains a conversation ID and a message ID.
+2. Poll that message endpoint until the message is in a terminal state.
+3. On COMPLETED, inspect the attachments for the answer, generated SQL, query result, or visualization. Not every response contains every attachment.
+4. Treat FAILED, CANCELLED, and a local timeout as distinct outcomes. A timeout means the client stopped waiting; it does not prove that the server-side query was cancelled.
+
+The notebook authenticates with the Databricks SDK and reuses its workspace host and authentication headers. Do not put a personal token in the request code. The caller needs CAN VIEW on the Genie Agent and SELECT on the data; Unity Catalog evaluates access as that caller. The demo limits polling to 90 seconds. Production clients need bounded polling, transient-error handling, and backoff appropriate to the supported API limits.
+
+Chat mode is intended for a structured question answered by SQL. The separate Agent mode API streams a more complex investigation and can use attached MCP tools. This lab deliberately calls Chat mode so you can inspect the generated SQL and wire a single predictable tool into a custom agent.
+
+In a larger agent, route by task rather than asking one tool to answer everything: send structured questions to Genie, unstructured document questions to an approved RAG retriever, then combine the evidence and identify which source supports each claim. Keep Genie output and SQL available for review; do not execute generated SQL or perform writes automatically.
+
+See the [Genie conversation API](https://docs.databricks.com/aws/en/genie-agents/conversation-api), [Agent mode API](https://docs.databricks.com/api/genie/v1/agent-mode-create-response), and [Genie Agent ACLs](https://docs.databricks.com/aws/en/genie-agents/acl).
+
 ## Walkthrough
 1. Copy the raw agent ID (UUID) from its workspace URL or settings page and enter only that ID in the `genie_space_id` notebook widget. The API path `/spaces/{space_id}/...` is documentation notation: the braces are not part of the ID or a value to paste. The endpoint retains the legacy “space” name for compatibility.
 2. Run the first API cell to send its sample question, “What is the monthly paid revenue?” It polls until `COMPLETED` or another terminal status, then prints the answer and generated SQL. Compare monthly paid amounts with topic 03 (EUR 100 in January, EUR 250 in February, and EUR 120 in April 2026). A terminal `FAILED` status or poll timeout is an error; inspect the sanitized error and retry only after addressing it.

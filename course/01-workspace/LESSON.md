@@ -3,6 +3,19 @@
 ## Before you start
 Open the [assignment notebook](databricks_notebook_source.py) in your Databricks workspace and attach compute you have permission to use. Run its cells in order; it creates no Unity Catalog objects. Listing workspace assets from Python depends on support for Workspace Files and the selected environment. To list notebooks as workspace files, use Databricks Runtime 16.2 or newer, or serverless environment 2 or newer. If listing is unavailable, use the Workspace browser and record the limitation. See [Workspace Files limitations](https://docs.databricks.com/aws/en/files/workspace#limitations).
 
+## Keep these workspace layers separate
+
+| Layer | What it contains | What this assignment observes |
+|---|---|---|
+| Workspace | Notebooks, folders, Git folders, and workspace files. It organizes code and collaboration. | The notebook's workspace path and folder permissions. |
+| Compute | The process and runtime that execute notebook cells. An interactive notebook is attached to selected compute; a job task starts through a job's configured compute and identity. | Compute type/version, Spark version, and Python version are separate facts. |
+| Data | Governed tables and files. Unity Catalog tables hold tabular data; Volumes govern files. | This assignment creates no data objects. |
+| Notebook parameters | Widgets expose inputs to interactive runs and job tasks. | The same cell reads the widget value each time it runs. |
+
+A Workspace path such as /Workspace/Users/<workspace-user>/... identifies code, not a place to store governed data. A Volume path such as /Volumes/<catalog>/<schema>/<volume>/... addresses files protected by Unity Catalog. %fs and dbutils.fs are access interfaces; they do not make Workspace files, DBFS, and Volumes the same storage layer.
+
+Interactive notebook state and a job run are separate executions. A job receives its configured parameters and run identity; it does not inherit values or Python variables from an interactive session. %run evaluates another notebook in the current context, while dbutils.notebook.run starts a separate nested execution and returns an exit value.
+
 ## Walkthrough
 1. In the workspace browser, open **Workspace** and locate this notebook under your user folder. Right-click the notebook and choose **Copy > Path** to inspect its full path. In saved notes, represent it with `/Workspace/Users/<workspace-user>/...` rather than your actual account name or path.
 2. Select available compute in the notebook compute selector and wait until it is attached. Run **Exercise 1 — inspect the runtime**. Record the compute type and its version separately: Databricks Runtime for classic compute, or the serverless environment version for serverless compute. Also record the Spark and Python versions printed by the notebook as separate values.

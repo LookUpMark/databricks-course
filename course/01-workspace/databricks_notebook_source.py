@@ -26,6 +26,20 @@
 # MAGIC - Widgets let the same notebook run interactively **and** as a job task
 # MAGIC   with parameters (see `resources/sample_job.job.yml`).
 
+# MAGIC %md
+# MAGIC ### Workspace, compute, and data are different layers
+# MAGIC
+# MAGIC | Layer | Example in this lab |
+# MAGIC |---|---|
+# MAGIC | Workspace | Notebook and folders: code, collaboration, and workspace paths. |
+# MAGIC | Compute | The attached runtime that executes Spark and Python cells. Jobs use their configured task compute and run identity. |
+# MAGIC | Data | Unity Catalog tables and Volumes; this introductory lab creates no data object. |
+# MAGIC | Parameters | Widgets supply values to an interactive run or job task; Python variables are execution state, not durable job parameters. |
+# MAGIC
+# MAGIC A /Workspace/... path identifies a notebook or file. A /Volumes/... path addresses
+# MAGIC governed files. They are not interchangeable. %run evaluates a notebook in the current
+# MAGIC context; dbutils.notebook.run creates a nested execution with its own arguments and exit value.
+
 # COMMAND ----------
 # DBTITLE 1,Exercise 1 — inspect the runtime
 import sys

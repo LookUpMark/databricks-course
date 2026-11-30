@@ -8,6 +8,21 @@
 # MAGIC
 # MAGIC **Goal**: build, trace and log a minimal tool-calling agent and inspect its LangChain/LangGraph traces in MLflow.
 
+# MAGIC %md
+# MAGIC ## Agent loop and tool boundary
+# MAGIC
+# MAGIC The model receives a question and a description/schema for sql_lookup. It may request that
+# MAGIC function; LangChain executes it, returns the result to the model, and the model writes the
+# MAGIC final response. The model does not get arbitrary SQL access in this exercise.
+# MAGIC
+# MAGIC The tool accepts a table name only to demonstrate a tool input. The function checks it
+# MAGIC against the one expected topic 03 table, then runs a fixed COUNT query. This allowlist is
+# MAGIC the actual access boundary; a prompt that says “be careful” would not replace it.
+# MAGIC
+# MAGIC The MLflow run stores experiment evidence. LangChain autologging captures the agent trace,
+# MAGIC including model and tool spans, so you can inspect not just the final answer but how it was
+# MAGIC produced. The five-row result validates the synthetic exercise only, not a production agent.
+
 # COMMAND ----------
 # DBTITLE 1,Install agent dependencies (serverless/classic)
 # MAGIC %pip install -q "langchain==1.2.10" "langgraph==1.0.10" "langgraph-prebuilt==1.0.8" "databricks-langchain==0.22.0" "mlflow[databricks]==3.18.0"

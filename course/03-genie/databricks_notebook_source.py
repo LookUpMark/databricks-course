@@ -8,6 +8,22 @@
 # MAGIC Enter your assigned catalog and personal scratch schema. Genie Agent setup
 # MAGIC is a UI exercise; the notebook creates the synthetic data source only.
 
+# MAGIC %md
+# MAGIC ## The context and answer mode both matter
+# MAGIC
+# MAGIC A Genie Agent uses the selected Unity Catalog assets, metadata, instructions, example SQL,
+# MAGIC and trusted assets where available. These are different kinds of context: an example query
+# MAGIC shows a query pattern; a trusted asset is a curated reusable query or function. A comment on
+# MAGIC a scratch table is helpful, but does not certify the table or prove how an answer was produced.
+# MAGIC
+# MAGIC For this exercise's structured revenue question, use Chat mode when available: it is intended
+# MAGIC for a question answerable with one SQL query. Standard Agent mode supports more complex,
+# MAGIC multi-step investigation; Flash is optimized for faster simple questions. Inspect the SQL and
+# MAGIC compare the result with the notebook reference instead of relying on the mode label.
+# MAGIC
+# MAGIC The configured warehouse provides compute. Data access is still evaluated for each user
+# MAGIC through Unity Catalog, including row filters and column masks on the source tables.
+
 # COMMAND ----------
 import re
 

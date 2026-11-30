@@ -12,6 +12,21 @@
 # MAGIC Databricks Apps are managed app hosting in a workspace. Review the actual app details,
 # MAGIC identity, permissions, and data access; do not assume access is inherited from Unity Catalog.
 # MAGIC
+# MAGIC ### App lifecycle and access are separate
+# MAGIC
+# MAGIC An app includes code, a launch manifest, approved workspace resources, managed compute,
+# MAGIC and authorization. The manifest declares dependencies; deployment binds them to real
+# MAGIC resources and grants the app service principal access. This notebook does not deploy.
+# MAGIC
+# MAGIC The inventory shows both compute state and app state. An app can be stopped or crashed
+# MAGIC even though its configuration remains. A running app consumes compute. In-memory values
+# MAGIC and local temporary files do not survive a restart; persistent state needs a governed
+# MAGIC store such as a table, Volume, or Lakebase database.
+# MAGIC
+# MAGIC CAN USE/CAN MANAGE govern who can use or manage the app. The app service principal and
+# MAGIC signed-in user are separate authorization identities; either or both can be used by app
+# MAGIC code. The app's share list does not by itself grant access to its underlying data.
+# MAGIC
 # COMMAND ----------
 # MAGIC %md
 # MAGIC ## Lesson recap

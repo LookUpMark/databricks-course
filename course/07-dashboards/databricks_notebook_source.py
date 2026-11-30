@@ -9,6 +9,21 @@
 # MAGIC
 # MAGIC **Goal**: learn that dashboards are datasets + widgets, and datasets should
 # MAGIC be curated views with business logic baked in — not raw tables.
+# MAGIC
+# MAGIC ### Data flow and permission model
+# MAGIC
+# MAGIC The curated view defines shared business logic. Read-only SQL datasets select data from
+# MAGIC that view; chart widgets visualize the dataset fields. A line chart is suitable for a
+# MAGIC time trend, a bar chart for categories, and a counter for one aggregate.
+# MAGIC
+# MAGIC A dashboard filter changes what is displayed; it does not protect rows. Published
+# MAGIC dashboards are snapshots of the draft and need to be republished after edits. With Share
+# MAGIC data permissions, queries use the publisher's data access. With Individual data
+# MAGIC permissions, viewers use their own Unity Catalog data access and row filters; compute
+# MAGIC access still uses the publisher's credentials.
+# MAGIC
+# MAGIC Never use a dashboard filter as access control. Enforce row/column restrictions in Unity
+# MAGIC Catalog and select the publish mode for the actual intended audience.
 
 # COMMAND ----------
 import re

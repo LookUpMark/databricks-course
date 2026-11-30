@@ -5,6 +5,24 @@
 # MAGIC
 # MAGIC Use the Genie Agent from topic 03. The Chat mode API retains its `/spaces/{space_id}` path, so set the agent ID in the `genie_space_id` widget.
 
+# MAGIC %md
+# MAGIC ## What the API cell does
+# MAGIC
+# MAGIC The Chat mode endpoint uses the legacy space_id naming. The first request creates a
+# MAGIC conversation and message; the next request reads that message until it reaches a terminal
+# MAGIC status. A completed message can contain several attachments, including answer text and SQL,
+# MAGIC and some responses may omit one of them.
+# MAGIC
+# MAGIC The notebook uses WorkspaceClient authentication, a bounded timeout, and a two-second
+# MAGIC polling interval. The timeout is a client decision; it does not mean the remote query was
+# MAGIC cancelled. Production clients should also handle transient errors and use bounded backoff.
+# MAGIC The separate Agent mode API streams a multi-step response; this exercise calls Chat mode to
+# MAGIC inspect one structured-data query.
+# MAGIC
+# MAGIC When this capability is wrapped in a larger agent, route structured analytics questions to
+# MAGIC Genie and document questions to an approved RAG retriever. Keep the returned SQL and source
+# MAGIC evidence available for review, and do not let a natural-language answer trigger writes.
+
 # COMMAND ----------
 
 import time

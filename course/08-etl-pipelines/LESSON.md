@@ -3,6 +3,26 @@
 ## Before you start
 Open the [assignment notebook](databricks_notebook_source.py), set its `catalog` and `schema` widgets to your pre-created writable scratch schema, then run the cells in order. The notebook creates sample tables in that schema; verify the widget values before executing write cells. Any `<catalog>` and `<schema>` shown in example table names stand for those widget values; replace them and omit the angle brackets.
 
+## Why the three layers are different
+
+Medallion layers are data contracts, not merely three table names. Bronze preserves the incoming representation for audit and replay; silver converts that representation into valid, typed, deduplicated records; gold exposes a business-level result for downstream use.
+
+| Layer | In this exercise | Main design question |
+|---|---|---|
+| Bronze | One raw JSON string per previously unseen event_id. | Can the original event be inspected or replayed? |
+| Silver | Parse JSON, cast types, trim names, reject invalid fields, and keep the latest valid event per customer id. | Which records are valid, and how do duplicates or corrections resolve? |
+| Gold | One total_amount per customer, upserted with MERGE. | What stable business result should analysts consume? |
+
+MERGE is used in two places for different reasons: bronze inserts an event only when its event_id is new; gold updates a customer total when the key already exists and inserts it otherwise. Silver is overwritten from the full bronze input for this small fixed dataset. Production incremental pipelines need an explicit policy for late events, deletes, and aggregate corrections.
+
+### Versions and streaming state
+
+Each Delta write creates a table version. DESCRIBE HISTORY lists versions newest first, and VERSION AS OF reads a prior snapshot while the required log and data files remain available. Time travel is for recent analysis and recovery, not a long-term backup; table retention and VACUUM can remove old files.
+
+Auto Loader separates two durable records: schemaLocation tracks the inferred/evolving source schema, while checkpointLocation tracks stream progress and state. They should be stable and unique for each ingestion stream. Lakeflow pipelines manage this state for supported Auto Loader use; this lab only sketches the architecture and does not start a stream.
+
+See [Delta table history and time travel](https://docs.databricks.com/aws/en/tables/history), [MERGE](https://docs.databricks.com/aws/en/delta/merge), and [Auto Loader schema tracking](https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema).
+
 ## Walkthrough
 1. Run **Exercise 1 — bronze: raw data as it lands**. It creates `<catalog>.<schema>.bronze_events` and inserts only unseen `event_id` values. Inspect the row count and confirm the original JSON is preserved in `raw`.
 2. Run **Exercise 2 — silver: clean, dedupe, type**. It writes `<catalog>.<schema>.silver_events`; review type casting, invalid-record filtering, whitespace trimming, and keeping the latest valid event per `id`. Compare its count and schema with bronze.

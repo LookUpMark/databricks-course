@@ -9,6 +9,24 @@
 # MAGIC
 # MAGIC **Goal**: build a mini medallion pipeline and use Delta's core features.
 
+# MAGIC %md
+# MAGIC ## The data contract at each layer
+# MAGIC
+# MAGIC | Layer | What this exercise does | Why it exists |
+# MAGIC |---|---|---|
+# MAGIC | Bronze | Keeps the original JSON and inserts only new event_id values. | Audit the input and retain a replayable source record. |
+# MAGIC | Silver | Parses fields, casts types, trims names, filters invalid rows, and keeps the latest valid event per id. | Give downstream consumers clean, typed records with an explicit duplicate rule. |
+# MAGIC | Gold | Aggregates the current silver rows and merges one total per customer. | Publish a compact result for analysis. |
+# MAGIC
+# MAGIC The bronze MERGE deduplicates by event_id. The gold MERGE upserts by customer id. They use
+# MAGIC MERGE for different keys and purposes. In production, decide how late events, corrected
+# MAGIC events, deletes, and changed aggregate logic should affect existing gold rows.
+# MAGIC
+# MAGIC Delta versions are snapshots created by writes. VERSION AS OF can read an older snapshot
+# MAGIC only while both the table log and its old data files remain available; history is not a
+# MAGIC backup. In an Auto Loader design, schemaLocation tracks source schema evolution and
+# MAGIC checkpointLocation tracks stream progress/state. This lab does not run a stream.
+
 # COMMAND ----------
 import re
 

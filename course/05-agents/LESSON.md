@@ -3,6 +3,21 @@
 ## Before you start
 Open the [assignment notebook](databricks_notebook_source.py) on supported Databricks compute. Run the dependency setup cell and allow the Python restart to finish before continuing. Set the `catalog` and `schema` widgets to the same personal schema as [topic 03](../03-genie/LESSON.md). Choose an approved Unity Gateway chat model service that supports tool calling, then enter its exact endpoint/service name in the `chat_endpoint` widget. Use the name supplied by your workspace administrator or shown for the approved service; do not enter the workspace URL or a model-family label. If no approved endpoint name is available, ask your administrator before continuing. The notebook routes requests through Unity Gateway with `use_ai_gateway=True`. The notebook pins the LangChain stack to a [compatible version set](https://docs.databricks.com/aws/en/agents/custom-agents/create-custom-tool).
 
+## The tool-calling loop in this notebook
+
+The notebook builds a small read-only agent:
+
+1. The question and tool description are sent to the selected chat model through Unity Gateway.
+2. The model can request the sql_lookup tool when the question asks about the known table.
+3. The LangChain agent loop calls the Python function, returns its result to the model, and lets the model write a user-facing answer.
+4. MLflow captures the model and tool steps as a trace for inspection.
+
+The model does not receive a general SQL executor. The tool validates that its table argument exactly matches the one fully qualified topic 03 table, then runs a fixed COUNT query. The tool decorator exposes a name, description, and input schema so the model can decide when the function is relevant. This is the key boundary: tools are executable code, so a production tool should validate inputs, restrict data and actions, and return only the information needed for the answer.
+
+The synthetic row count is five. That confirms the simple tool result, not the correctness of a business agent. A trace should show the model's tool request, the sql_lookup execution, its result, and the final response. A run or model artifact is separate from this trace; the notebook also records a standard MLflow run for the invocation.
+
+For more on authoring safe tools, see [Create custom tools](https://docs.databricks.com/aws/en/agents/custom-agents/create-custom-tool). For a new deployment, topic 12 explains the Agent Bricks runtime; this notebook does not deploy an endpoint.
+
 ## Walkthrough
 1. Run the tool cell and inspect the function and its input/output schema. The example tool counts the synthetic `orders` rows.
 2. Run the agent construction cell. Check how the tool is registered and how the Unity Gateway model service is selected. If the model service is unavailable, confirm its exact name and your Unity Catalog permissions with your workspace administrator. Do not embed credentials in code.

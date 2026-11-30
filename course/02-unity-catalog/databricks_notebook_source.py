@@ -8,6 +8,19 @@
 # MAGIC Enter your assigned catalog and personal scratch schema. Empty defaults
 # MAGIC intentionally prevent accidental writes to a shared/default schema.
 
+# MAGIC %md
+# MAGIC ### Object names, data types, and grants
+# MAGIC
+# MAGIC A fully qualified object name is catalog.schema.object. Catalog and schema usage
+# MAGIC privileges let you reach the object; an object privilege such as SELECT or CREATE TABLE
+# MAGIC controls the operation. A table contains rows. A Volume governs path-based files such as
+# MAGIC the hello.txt file below. Managed tables and Volumes let Unity Catalog manage storage and
+# MAGIC lifecycle; external objects point at locations managed outside Unity Catalog.
+# MAGIC
+# MAGIC This lab uses a personal scratch schema and overwrites only sample_features. The
+# MAGIC playbook_files Volume is retained for later labs, so the cleanup cell is not part of the
+# MAGIC normal exercise.
+
 # COMMAND ----------
 import re
 

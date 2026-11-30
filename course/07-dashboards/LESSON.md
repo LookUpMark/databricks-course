@@ -5,6 +5,24 @@ Complete [topic 03](../03-genie/LESSON.md) and keep its `orders` table. Use the 
 
 In the [notebook](databricks_notebook_source.py), run the setup and **Exercise 1 — curated view** cells with your catalog and schema. This creates `<catalog>.<schema>.v_orders_revenue`. Then run the verification queries in the next cell to check that the view returns data. Do this preparation once before creating the dashboard; the `CREATE VIEW` statement is not a dashboard dataset query.
 
+## From curated data to a published view
+
+A dashboard separates data preparation from presentation. The notebook creates one governed view that defines the revenue rule; each dashboard dataset is a read query over that view; visualizations map returned fields to charts and KPI widgets. Keeping the business rule in the view prevents separate dashboard queries from silently defining revenue differently.
+
+| Dashboard element | Role in this lab |
+|---|---|
+| Curated view | Converts non-paid amounts to zero so all datasets share one revenue definition. |
+| SQL dataset | Supplies a result set to one or more visualizations. It should be a read-only SELECT for this exercise. |
+| Visualization | A line chart shows a date trend, a bar chart compares categories, and a counter shows one aggregate. |
+| Filter | Narrows what a visualization displays. A filter is a presentation control, not a security boundary. |
+| Published dashboard | A snapshot that viewers can access. Later edits to the draft are not reflected until it is published again. |
+
+### Choose the data identity before sharing
+
+With **Share data permissions**, queries use the publisher's data permissions. Viewers may see results even without direct access to the underlying tables; this can expose data. With **Individual data permissions**, each viewer's Unity Catalog permissions determine the data returned, including applicable row filters and column masks. Compute access still uses the publisher's credentials. Choose the mode based on the audience and verify the intended access before publishing.
+
+Dashboard filters only affect display and can be changed by viewers. Enforce row and column access through Unity Catalog, not through a hidden chart or fixed filter. See [dashboard sharing](https://docs.databricks.com/aws/en/dashboards/share/share) and [dashboard filters](https://docs.databricks.com/aws/en/dashboards/manage/filters/).
+
 ## Walkthrough
 1. In the sidebar, select **New → Dashboard**. Name it for the assignment.
 2. Under **Data**, select **Add SQL dataset** and create three separate datasets. Before running each query, replace `YOUR_CATALOG` and `YOUR_SCHEMA` with the exact catalog and schema you entered in the notebook widgets. Keep the backticks around the identifiers, but do not paste the placeholder names literally. The notebook's `CREATE VIEW` statement is already run in the preparation step above; add only these `SELECT` queries as datasets:

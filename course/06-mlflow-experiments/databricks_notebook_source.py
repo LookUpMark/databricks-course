@@ -9,6 +9,19 @@
 # MAGIC
 # MAGIC **Goal**: structure experiments properly, compare runs programmatically.
 
+# MAGIC %md
+# MAGIC ## How to read the MLflow record
+# MAGIC
+# MAGIC An experiment groups related training runs; each run is one execution. Parameters describe
+# MAGIC the configuration, metrics record results, tags support search, logged models preserve
+# MAGIC trained models, and artifacts hold output files. This exercise uses the regularization
+# MAGIC parameter C and compares mean five-fold cross-validation ROC AUC, where higher is better.
+# MAGIC
+# MAGIC In MLflow 3, the logged model is a first-class tracked object associated with the run.
+# MAGIC Optional Unity Catalog registration creates a governed model and version. An alias is a
+# MAGIC movable name for a selected version. Neither tracking nor registration creates a serving
+# MAGIC endpoint; serving is a separate deployment decision outside this assignment.
+
 # COMMAND ----------
 # DBTITLE 1,Exercise 1 — experiment setup
 from uuid import uuid4
