@@ -14,7 +14,7 @@ Start at 01 and follow the guide in each topic. Read `LESSON.md` before opening 
 | 08 | [Medallion ETL](08-etl-pipelines/README.md) | Topic 02 schema and notebook compute with Delta support |
 | 09 | [Lakeflow Jobs](09-lakeflow-jobs/README.md) | [Bundle setup](../README.md#run-the-bundle), Topic 02 schema, serverless Jobs and Pipelines, sample taxi data |
 | 10 | [Databricks CLI](10-cli-mastery/README.md) | Topic 02 volume and the topic 09 job, local terminal with `jq` |
-| 11 | [Lakebase](11-lakebase/README.md) | Lakebase access to inspect projects. An assigned development project is needed only for the optional sync. |
+| 11 | [Lakebase](11-lakebase/README.md) | Inspect Lakebase projects and synced tables. Free Edition learners reuse or create the account's one project; shared workspaces require an assigned project. Sync is optional. |
 | 12 | [Agent Bricks](12-agent-bricks/README.md) | Agent Bricks CLI and compatible workspace/model access |
 | 13 | [Genie Ontology](13-genie-ontology/README.md) | Topic 03 `orders` table and access to relevant Unity Catalog/Genie features |
 | 14 | [Databricks Apps](14-databricks-apps/README.md) | Apps feature access. If no app is visible, record that result. |

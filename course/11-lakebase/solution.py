@@ -5,12 +5,14 @@
 # MAGIC %md
 # MAGIC # Assignment 11 — Worked solution
 # MAGIC
-# MAGIC Example terminal observation: `databricks postgres list-projects`, then
-# MAGIC `databricks postgres list-branches projects/<PROJECT_ID>`, may return a project
-# MAGIC list, an empty list, or a permission/feature error. Record only whether these resources
-# MAGIC are available; use placeholders for their names and IDs in saved notes. Never invent a project,
-# MAGIC branch, or synced table. Creating a Lakebase
-# MAGIC resource or synced table is optional and requires explicit workspace authorization.
+# MAGIC Example Free Edition path: a new account may return an empty list from
+# MAGIC `databricks postgres list-projects`. Free Edition allows one project per account, so create it
+# MAGIC once in Lakebase (**Autoscaling** → **New project**) or with
+# MAGIC `databricks postgres create-project lakebase-course --json '{"spec":{"display_name":"Lakebase Course"}}'`,
+# MAGIC then list projects again. Reuse the project if one is already listed. In a shared course
+# MAGIC workspace, use only an assigned project and do not create one unless authorized. If listing
+# MAGIC fails or Lakebase is unavailable, record that limitation and continue with the synthetic UC
+# MAGIC exercise. Never invent project IDs, branches, or synced tables.
 
 # COMMAND ----------
 dbutils.widgets.text("catalog", defaultValue="")
@@ -62,8 +64,9 @@ source.orderBy("user_id").show(truncate=False)
 # MAGIC ## Example deliverable
 # MAGIC
 # MAGIC ```text
-# MAGIC Project/branch: not inspected in this example; fill from the assigned workspace.
-# MAGIC Synced table: skipped in this example. Record the reason if you skip the sync.
+# MAGIC Project/branch: <project>/production (example only; in Free Edition create the single project
+# MAGIC once if the successful project list is empty; in shared workspaces use an assigned project).
+# MAGIC Synced table: skipped in this example. Record the reason if Lakebase or the sync is unavailable.
 # MAGIC Data rule: a UC synced snapshot is an app-facing copy; operational Postgres records
 # MAGIC remain in Postgres when Postgres is the system of record.
 # MAGIC ```

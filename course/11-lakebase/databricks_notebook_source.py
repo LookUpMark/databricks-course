@@ -1,7 +1,7 @@
 # Databricks notebook source
 # Assignment 11 - Lakebase (managed Postgres OLTP).
-# Creates only a synthetic Unity Catalog source table. List projects with the
-# documented CLI and create a synced table only if the workspace authorizes it.
+# Creates only a synthetic Unity Catalog source table. Reuse or create the one
+# Free Edition project when appropriate; shared-workspace projects must be assigned.
 
 # COMMAND ----------
 # MAGIC %md
@@ -34,7 +34,7 @@ if not _IDENTIFIER.fullmatch(catalog) or not _IDENTIFIER.fullmatch(schema):
 # MAGIC
 # MAGIC | Concept | What it is |
 # MAGIC |---|---|
-# MAGIC | Project | Container for a Postgres database (created via UI / `databricks postgres create-project`) |
+# MAGIC | Project | Container for Postgres databases and branches; Free Edition allows one per account |
 # MAGIC | Branch | Isolated copy — `production` by default; feature branches for dev work |
 # MAGIC | Synced table | Unity Catalog table copied into Postgres (destination name is selected during creation) |
 # MAGIC | Registered catalog | Lakebase database visible as a read-only catalog in Unity Catalog |
@@ -44,10 +44,19 @@ if not _IDENTIFIER.fullmatch(catalog) or not _IDENTIFIER.fullmatch(schema):
 # COMMAND ----------
 # DBTITLE 1,Exercise 1 — list Lakebase projects from your terminal
 # MAGIC %md
-# MAGIC In an authenticated terminal, run `databricks postgres list-projects`, then
-# MAGIC `databricks postgres list-branches projects/<PROJECT_ID>` for an observed project ID.
-# MAGIC Results may be empty or unavailable if the feature or permissions are not enabled.
-# MAGIC Record whether a project and branch are available; use placeholders for their names and IDs in saved notes.
+# MAGIC In an authenticated terminal, run `databricks postgres list-projects`.
+# MAGIC - Free Edition: reuse the one listed project. If the command succeeds with an empty list,
+# MAGIC   create the account's single project in Lakebase (**Autoscaling** → **New project**) or run
+# MAGIC   `databricks postgres create-project lakebase-course --json '{"spec":{"display_name":"Lakebase Course"}}'`.
+# MAGIC   Wait for creation and list projects again. The project has a `production` branch by default.
+# MAGIC - Shared course workspace: use only the project assigned by the instructor/admin; do not
+# MAGIC   create one unless authorized.
+# MAGIC - If the command errors, access is denied, or Lakebase is unavailable, do not treat that as
+# MAGIC   an empty list or try to create a project. Record the limitation and continue with the UC table.
+# MAGIC
+# MAGIC For the selected project, run `databricks postgres list-branches projects/<PROJECT_ID>`.
+# MAGIC Replace the placeholder with an ID from the successful project list. Keep real names and IDs
+# MAGIC out of saved notes.
 
 
 # COMMAND ----------
@@ -103,6 +112,8 @@ spark.sql(f"DESCRIBE TABLE {source_table}").show(truncate=False)
 # MAGIC    metastore `CREATE CATALOG`. Browse/query the read-only registered catalog with serverless
 # MAGIC    SQL warehouse or serverless notebook/job compute; Pro/classic compute is unsupported.
 # MAGIC
-# MAGIC Record redacted `<project>`, `<branch>`, and `<synced-table>` references, or explain why you skipped the sync.
+# MAGIC Record the applicable project path (existing/new Free Edition project, assigned shared project,
+# MAGIC or unavailable), redacted `<project>`, `<branch>`, and `<synced-table>` references, or explain
+# MAGIC why Lakebase/sync work was skipped.
 # MAGIC Then one paragraph: which tables would become synced snapshots (read-only, app-facing)
 # MAGIC vs. which would stay in Postgres as the operational source of truth?
