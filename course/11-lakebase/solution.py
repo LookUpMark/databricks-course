@@ -7,8 +7,12 @@
 # MAGIC
 # MAGIC Example Free Edition path: a new account may return an empty list from
 # MAGIC `databricks postgres list-projects`. Free Edition allows one project per account, so create it
-# MAGIC once in Lakebase (**Autoscaling** → **New project**) or, from the repository root, run
-# MAGIC `databricks postgres create-project lakebase-course --json '@course/11-lakebase/project-request.json'`,
+# MAGIC only when the list is successfully empty. In the UI, open the workspace app switcher →
+# MAGIC **Lakebase Postgres** → **New project**. Enter a display name and keep the
+# MAGIC suggested Postgres version; the workspace determines the region. Click **Create project** and wait for
+# MAGIC completion. The new project includes a `production` branch and `databricks_postgres` database.
+# MAGIC Confirm its actual project ID in the UI or project list. Alternatively, from the repository
+# MAGIC root, run `databricks postgres create-project lakebase-course --json '@course/11-lakebase/project-request.json'`,
 # MAGIC then list projects again. Reuse the project if one is already listed. In a shared course
 # MAGIC workspace, use only an assigned project and do not create one unless authorized. If listing
 # MAGIC fails or Lakebase is unavailable, record that limitation and continue with the synthetic UC

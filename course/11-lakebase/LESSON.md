@@ -10,13 +10,26 @@ Open the [assignment notebook](databricks_notebook_source.py), use the personal 
 Start with `databricks postgres list-projects` using the course profile. A new Free Edition account might not have a project yet; Free Edition allows one Lakebase project per account ([current limits](https://docs.databricks.com/aws/en/getting-started/free-edition-limitations)).
 
 - **Free Edition, one project listed:** reuse that project. Do not create another.
-- **Free Edition, no projects listed:** if the command succeeds and returns an empty list, create the account's single project in the Lakebase app (**Autoscaling** → **New project**) or with the CLI. From the repository root, run:
+- **Free Edition, no projects listed:** only when `list-projects` succeeds and returns no projects, create the account's single project. Do not create another project if one is already listed.
+
+  **Create it in the UI:**
+
+  1. In the workspace, open the app switcher in the upper-right corner and select **Lakebase Postgres**.
+  2. In **Lakebase Postgres**, click **New project**.
+  3. Enter a display name, such as `Lakebase Course`, and keep the suggested Postgres version unless the instructor says otherwise. The region is set automatically to the workspace region.
+  4. Click **Create project** and wait for creation to finish. The new project starts with a `production` branch and a `databricks_postgres` database.
+  5. Confirm the project appears in the list. Use its actual project ID for the branch command below; the UI derives this ID from the display name, so check the value rather than assuming it.
+
+  For Databricks' UI walkthrough, see [Manage projects](https://docs.databricks.com/aws/en/oltp/projects/manage-projects).
+
+  **Or create it with the CLI from the repository root (PowerShell):**
 
   ```powershell
   databricks postgres create-project lakebase-course --json '@course/11-lakebase/project-request.json'
   ```
 
-  Wait for it to finish, then run `databricks postgres list-projects` again. A new project includes a `production` branch and a default database. Do not run the create command if a project is already listed.
+  Wait for it to finish, then run `databricks postgres list-projects` again. Do not run the CLI create command if a project is already listed.
+
 - **Instructor-managed or other shared workspace:** use only the project assigned by the instructor or administrator. Do not create a project in a shared workspace unless they explicitly authorize it. If none is assigned, skip the Lakebase operations and complete the Unity Catalog exercise.
 - **Command error, missing feature, or permission denied:** this is not an empty project list. Do not attempt project creation; record that Lakebase is unavailable or access is missing, then complete the Unity Catalog exercise.
 

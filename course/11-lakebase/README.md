@@ -1,6 +1,6 @@
 # Assignment 11 — Lakebase
 
-Inspect Lakebase projects and understand Unity Catalog-to-Postgres synced tables. Free Edition learners reuse the account's one project or create it if none exists; learners in shared workspaces use an assigned project.
+Inspect Lakebase projects and understand Unity Catalog-to-Postgres synced tables. Free Edition learners reuse the account's one project or, if none exists, create it through **Lakebase Postgres** → **New project**. Learners in shared workspaces use an assigned project.
 
 ## Materials
 
