@@ -7,6 +7,7 @@ Inspect Lakebase projects and understand Unity Catalog-to-Postgres synced tables
 - [Step-by-step lesson](LESSON.md)
 - [Databricks notebook](databricks_notebook_source.py)
 - [Worked solution and example deliverable](solution.py)
+- [CLI project request JSON](project-request.json), used by the PowerShell create-project command from the repository root
 
 ## Exercise and deliverable
 

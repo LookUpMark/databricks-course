@@ -46,8 +46,8 @@ if not _IDENTIFIER.fullmatch(catalog) or not _IDENTIFIER.fullmatch(schema):
 # MAGIC %md
 # MAGIC In an authenticated terminal, run `databricks postgres list-projects`.
 # MAGIC - Free Edition: reuse the one listed project. If the command succeeds with an empty list,
-# MAGIC   create the account's single project in Lakebase (**Autoscaling** → **New project**) or run
-# MAGIC   `databricks postgres create-project lakebase-course --json '{"spec":{"display_name":"Lakebase Course"}}'`.
+# MAGIC   create the account's single project in Lakebase (**Autoscaling** → **New project**) or, from
+# MAGIC   the repository root, run `databricks postgres create-project lakebase-course --json '@course/11-lakebase/project-request.json'`.
 # MAGIC   Wait for creation and list projects again. The project has a `production` branch by default.
 # MAGIC - Shared course workspace: use only the project assigned by the instructor/admin; do not
 # MAGIC   create one unless authorized.

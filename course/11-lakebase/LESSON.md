@@ -10,10 +10,10 @@ Open the [assignment notebook](databricks_notebook_source.py), use the personal 
 Start with `databricks postgres list-projects` using the course profile. A new Free Edition account might not have a project yet; Free Edition allows one Lakebase project per account ([current limits](https://docs.databricks.com/aws/en/getting-started/free-edition-limitations)).
 
 - **Free Edition, one project listed:** reuse that project. Do not create another.
-- **Free Edition, no projects listed:** if the command succeeds and returns an empty list, create the account's single project in the Lakebase app (**Autoscaling** → **New project**) or with the CLI:
+- **Free Edition, no projects listed:** if the command succeeds and returns an empty list, create the account's single project in the Lakebase app (**Autoscaling** → **New project**) or with the CLI. From the repository root, run:
 
   ```powershell
-  databricks postgres create-project lakebase-course --json '{"spec":{"display_name":"Lakebase Course"}}'
+  databricks postgres create-project lakebase-course --json '@course/11-lakebase/project-request.json'
   ```
 
   Wait for it to finish, then run `databricks postgres list-projects` again. A new project includes a `production` branch and a default database. Do not run the create command if a project is already listed.
