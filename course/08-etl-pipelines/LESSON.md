@@ -1,9 +1,18 @@
 # Assignment 08 — Medallion ETL
 
+[Worked example](solution.py)
+
+## Learning goals
+
+- Trace raw events through the bronze, silver and gold contracts.
+- Explain keys, reruns, corrections and Delta snapshot history.
+- Design a production ingestion checkpoint and define how to verify output quality.
+
 ## Before you start
+
 Open the [assignment notebook](databricks_notebook_source.py), set its `catalog` and `schema` widgets to your pre-created writable scratch schema, then run the cells in order. The notebook creates sample tables in that schema; verify the widget values before executing write cells. Any `<catalog>` and `<schema>` shown in example table names stand for those widget values; replace them and omit the angle brackets.
 
-## Why the three layers are different
+## 1. Why the three layers are different
 
 Medallion layers are data contracts, not merely three table names. Bronze preserves the incoming representation for audit and replay; silver converts that representation into valid, typed, deduplicated records; gold exposes a business-level result for downstream use.
 
@@ -23,7 +32,37 @@ Auto Loader separates two durable records: schemaLocation tracks the inferred/ev
 
 See [Delta table history and time travel](https://docs.databricks.com/aws/en/tables/history), [MERGE](https://docs.databricks.com/aws/en/delta/merge), and [Auto Loader schema tracking](https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema).
 
-## Walkthrough
+## 2. Follow each event into the final result
+
+Bronze keeps the raw JSON and extracts `event_id` only to match an existing record. This preserves even malformed business fields for inspection. Silver parses and casts the data, rejects records with missing or invalid required values, trims names and chooses the most recent valid row per customer. It breaks a tie in timestamp using descending event ID. The grouping key changes between layers, from event identity in bronze to customer identity in silver.
+
+| Input | What happens in silver | Effect on gold |
+|---|---|---|
+| `e1`, customer `c1`, amount 100.5 | Valid and superseded by the later `e3`. | Its amount leaves the current snapshot. |
+| `e2`, customer `c2`, amount 200.0 | Latest valid row for `c2`. | `c2` has 200.0. |
+| `e3`, customer `c1`, amount 110.0 | Latest valid row for `c1`. | `c1` has 110.0. |
+| `e4`, invalid ID, amount and timestamp | Excluded from the valid set. | No customer total changes. |
+
+The gold sum is applied to the current silver rows. In this example each customer has one current row, so the result is that row's amount. To build a lifetime transaction total, silver would need a different grain and gold would need to aggregate all eligible distinct transactions. Write the expected grain and semantics before designing dashboards or downstream jobs.
+
+## 3. Distinguish a replay from a correction
+
+Run the same inputs twice and compare logical results. Bronze inserts records only when the event key is new, silver recomputes from the full bronze state, and gold inserts or updates keyed totals. This design handles the supplied repeat input. If the same `event_id` arrives with a changed payload, the current bronze match preserves the earlier record. A production design must define how to receive corrections and what constitutes a new record.
+
+The gold merge has insert and update clauses. A customer who disappears from the upstream snapshot will not automatically disappear from the target. Choose an explicit deletion or reconciliation rule if that requirement exists. For malformed records, keep a reject reason and an auditable reference to the original input. Decide whether to isolate individual invalid rows or reject the batch if a bad-data threshold is exceeded.
+
+The notebook captures the bronze version before the merge. On a clean first run the comparison is zero rows before versus four after. A repeated input can yield four before and after even if the notebook runs successfully. Use table history to identify the relevant write and validate the snapshots while retained files are available.
+
+## 4. Design the transition to streaming
+
+Auto Loader discovers incoming files. Configure a durable state location per stream for source schema evolution and schema inference, and a checkpoint for progress and recovery. Use separate subpaths such as `/Volumes/<catalog>/<schema>/playbook_files/autoloader/schemas/bronze_events` and `/Volumes/<catalog>/<schema>/playbook_files/autoloader/checkpoints/bronze_events`. The chosen pipeline identity needs access to its input, state paths and target tables.
+
+When deploying, inspect whether the target environment resolves the correct source, schema and checkpoint locations. Use the same checkpoint for an expected restart of an existing stream. Changing or removing it changes the recovery assumptions, so plan a full replay or migration if you intentionally start fresh. Write a recovery scenario for a duplicate file and a late correction. For each, state what bronze preserves, what silver accepts, and what gold reports.
+
+Track batch input, accepted and rejected rows, duplicate handling and the freshness of the current aggregate. The keys, grain and counts in this lab provide the initial checks. Topic 09 uses a job and a pipeline dependency graph to make similar transformations observable across a deployed run.
+
+## 5. Guided walkthrough
+
 1. Run **Exercise 1 — bronze: raw data as it lands**. It creates `<catalog>.<schema>.bronze_events` and inserts only unseen `event_id` values. Inspect the row count and confirm the original JSON is preserved in `raw`.
 2. Run **Exercise 2 — silver: clean, dedupe, type**. It writes `<catalog>.<schema>.silver_events`; review type casting, invalid-record filtering, whitespace trimming, and keeping the latest valid event per `id`. Compare its count and schema with bronze.
 3. Run **Exercise 3 — gold: MERGE into aggregate**. It upserts per-customer totals into `<catalog>.<schema>.gold_customer_totals`. Confirm the aggregate output and note the logical table name and row count.
@@ -32,13 +71,15 @@ See [Delta table history and time travel](https://docs.databricks.com/aws/en/tab
 6. Add a Markdown cell with the three logical table names (`bronze_events`, `silver_events`, and `gold_customer_totals`), their synthetic row counts, and the proposed checkpoint path template. On a clean first run, expect 4 bronze, 2 silver, and 2 gold rows.
 
 ## Check your work
+
 All three medallion layers exist, silver is cleaned/deduplicated, gold contains the expected aggregate, and time travel reads an earlier version.
 
+On a clean seed run expect 4 bronze, 2 silver, and 2 gold rows. Check `c1 = 110.0` and `c2 = 200.0`, explain the filtered and superseded rows, and identify which version was queried before the write.
+
 ## Deliverable
+
 Record the three logical table names and synthetic row counts, plus one sentence with the Auto Loader checkpoint path template. Do not include your actual catalog or schema names.
 
-## Worked solution
-See [solution.py](solution.py) for a complete example with a redacted deliverable. Keep `<catalog>` and `<schema>` placeholders in saved notes.
+## Cleanup
 
-## Access, expected result, and cleanup
 Use a pre-created writable Unity Catalog schema; the identity needs catalog/schema usage and table create/write/read privileges. Reruns are idempotent for the fixed event IDs. Expected rows: bronze 4, silver 2 (latest valid event per customer), gold 2 aggregates. `DESCRIBE HISTORY` returns newest first, so save the version before a write when demonstrating before/after time travel; read it later with `VERSION AS OF <saved-version>`. Architecture design only (do not configure or run Auto Loader in this lab): use the existing topic 02 `/Volumes/<catalog>/<schema>/playbook_files` volume. The pipeline identity needs `READ VOLUME` and `WRITE VOLUME` on it. Persist `cloudFiles.schemaLocation` and `checkpointLocation` in separate durable subpaths, unique to each stream, for example `/Volumes/<catalog>/<schema>/playbook_files/autoloader/schemas/bronze_events` and `/Volumes/<catalog>/<schema>/playbook_files/autoloader/checkpoints/bronze_events`. A checkpoint preserves offsets and state for recovery; exactly-once processing depends on source and sink semantics plus idempotent writes. Delete only assignment tables you own; dropping a table removes its accessible Delta history.

@@ -1,9 +1,18 @@
 # Assignment 05 — Custom agents with LangChain and MLflow
 
+[Worked example](solution.py)
+
+## Learning goals
+
+- Explain how a model request becomes a bounded tool call and a grounded answer.
+- Read an MLflow run separately from its execution trace.
+- Plan evaluation and deployment for a tool-calling agent.
+
 ## Before you start
+
 Open the [assignment notebook](databricks_notebook_source.py) on supported Databricks compute. Run the dependency setup cell and allow the Python restart to finish before continuing. Set the `catalog` and `schema` widgets to the same personal schema as [topic 03](../03-genie/LESSON.md). Choose an approved Unity Gateway chat model service that supports tool calling, then enter its exact endpoint/service name in the `chat_endpoint` widget. Use the name supplied by your workspace administrator or shown for the approved service; do not enter the workspace URL or a model-family label. If no approved endpoint name is available, ask your administrator before continuing. The notebook routes requests through Unity Gateway with `use_ai_gateway=True`. The notebook pins the LangChain stack to a [compatible version set](https://docs.databricks.com/aws/en/agents/custom-agents/create-custom-tool).
 
-## The tool-calling loop in this notebook
+## 1. The tool-calling loop in this notebook
 
 The notebook builds a small read-only agent:
 
@@ -18,7 +27,40 @@ The synthetic row count is five. That confirms the simple tool result, not the c
 
 For more on authoring safe tools, see [Create custom tools](https://docs.databricks.com/aws/en/agents/custom-agents/create-custom-tool). For a new deployment, topic 12 explains the Agent Bricks runtime; this notebook does not deploy an endpoint.
 
-## Walkthrough
+## 2. Follow the contract between model and tool
+
+The `@tool` decorator exposes the function name, description and argument schema to the model. The model can ask for `sql_lookup` with a table string. The agent loop runs the function and returns its result to the model. The function controls the SQL by comparing the argument to the configured scratch table, then runs a fixed `COUNT(*)` statement using the Spark execution identity.
+
+Trace an example by hand before invoking the agent. The question asks for the number of rows in the assignment table. The tool request contains that table's fully qualified name. The function returns five rows. The model then writes the final response. If it gives a different number, inspect the model's interpretation of the result. If the tool receives a different table, inspect the argument and validation. If the query fails, inspect the resolved name and read permissions.
+
+A tool with a single data source could bind its table name in configuration and have no table argument. A higher-risk action would need its own input contract and authorization. Choose the smallest result that is sufficient for the user task. For the row count, an integer and a short source description are enough.
+
+## 3. Read traces and form an evaluation set
+
+The experiment groups related evidence. The run stores assignment tags and the selected endpoint parameter. The trace records the execution as nested operations. Open both views so you can locate configuration and explain an actual tool decision.
+
+| Evidence | What it explains for this exercise |
+|---|---|
+| Run | Which model service and assignment configuration produced the invocation record. |
+| Model span | Whether the model requested a tool and what function and arguments it supplied. |
+| Tool span | Whether the function executed and returned the expected row count. |
+| Final response | Whether the model reported the tool result faithfully. |
+| Optional logged model | Which executable artifact was captured if you explicitly log one. |
+
+For a small evaluation set, include the allowed row-count question, a request to count another table, and a request that does not require the count tool. Expect five rows in the first case. Expect no SQL query against the other table in the second, even if the model emits that tool request. In the last case inspect whether it avoids unnecessary data access. Define expected tool behavior and answer behavior separately. An endpoint change can affect both.
+
+Traces may contain prompts, outputs, and tool arguments. Use synthetic inputs and keep detailed evidence in the assignment experiment. Refer to it with a placeholder in shared notes.
+
+## 4. Plan the deployment boundary
+
+The notebook depends on an attached Spark session, widgets and the developer's experiment path. A deployed agent needs an explicit runtime, an approved model service, identity and permissions for its dependencies, and a stable interface for invoking the tool. Decide how the tool will query data outside the interactive Spark session and where that destination will be configured for each environment.
+
+Describe the launch configuration separately from the tool logic. An Agent Bricks project in topic 12 packages the agent behind a server, adds capabilities deliberately and reviews the identity used to invoke them. Identify which resources need different configuration in development and production, how trace access will be managed, and which reference questions must pass before changing a model or exposing another tool.
+
+A successful process start proves that a service launched. Verify an allowed question gives a grounded answer, a prohibited request stays out of scope, and the trace shows the authorized tool call. Use those observations to explain how you would verify a future deployment.
+
+## 5. Guided walkthrough
+
 1. Run the tool cell and inspect the function and its input/output schema. The example tool counts the synthetic `orders` rows.
 2. Run the agent construction cell. Check how the tool is registered and how the Unity Gateway model service is selected. If the model service is unavailable, confirm its exact name and your Unity Catalog permissions with your workspace administrator. Do not embed credentials in code.
 3. Run the logging cell to invoke the agent on the example question and log it to MLflow with tracing enabled. The tool-grounded answer should report five rows for the topic 03 `orders` table.
@@ -27,13 +69,15 @@ For more on authoring safe tools, see [Create custom tools](https://docs.databri
 6. Add a Markdown cell with redacted placeholders for the run and trace links or IDs, trace evidence, one tool-grounded answer, and a production plan covering tools, prompt constraints, and evaluation criteria.
 
 ## Check your work
+
 The query reports five rows for the topic 03 data. The trace includes a model call and a tool call.
 
+Look for the five-row result at the tool step and in the final answer. If the tool span is absent or the model service is unavailable, record which dependency you confirmed and at which step the evidence stopped.
+
 ## Deliverable
+
 Record `<mlflow-run>` and `<trace>` placeholders, one tool-grounded answer, and a short plan for a production agent's tools, prompts, and evaluation. Keep actual links and IDs in the workspace only.
 
-## Worked solution
-See [solution.py](solution.py) for a complete example with a redacted deliverable. Keep actual experiment links and IDs in the workspace only.
+## Cleanup
 
-## Access, expected result, and cleanup
 Use a supported Databricks notebook runtime with the required agent packages and an enabled Unity Gateway chat model service that supports tool calling. The identity needs `USE CATALOG`, `USE SCHEMA`, and `SELECT` for `orders`, permission to execute the model service, and permission to create an MLflow experiment under its own `/Users/<current-user>/` folder. Run cells top to bottom; expect a tool-grounded row count and an MLflow run. In **Machine Learning → Experiments**, select **Traces** on the experiment and inspect the spans. Remove only your experiment after retaining evidence. LangChain autologging captures traces in this lab. For a new deployment, use the [Agent Bricks CLI and Agent Runtime](../12-agent-bricks/LESSON.md).

@@ -1,9 +1,18 @@
 # Assignment 06 — MLflow Experiments
 
+[Worked example](solution.py)
+
+## Learning goals
+
+- Compare three models under the same validation protocol and explain the selection rule.
+- Find the relevant runs, metrics, model URI and report in MLflow.
+- Trace the path from a logged model to registry approval and serving.
+
 ## Before you start
+
 Open the [assignment notebook](databricks_notebook_source.py) and attach compute with [MLflow 3](https://docs.databricks.com/aws/en/mlflow/mlflow-3-install) and scikit-learn available. The notebook creates an experiment under your signed-in user's folder; use the path it prints rather than substituting a different experiment.
 
-## What the experiment records
+## 1. What the experiment records
 
 An experiment groups related training runs. A run is one execution of the training code. In this lab:
 
@@ -25,7 +34,35 @@ This topic stops at experiment tracking and optional Unity Catalog registration.
 
 See [MLflow tracking concepts](https://docs.databricks.com/aws/en/mlflow/tracking), [MLflow runs](https://docs.databricks.com/aws/en/mlflow/runs), and [model aliases](https://docs.databricks.com/aws/en/machine-learning/manage-model-lifecycle#set-and-delete-aliases-on-models).
 
-## Walkthrough
+## 2. Set up a fair comparison
+
+Each run uses the same fixed synthetic dataset, target, estimator family, scoring function and number of folds. The variable you change is the logistic-regression `C` value. Smaller `C` means stronger regularization. The experiment keeps the three attempts together so a reviewer can see the alternatives, the chosen metric and the final pick.
+
+ROC AUC measures how well the scores rank positive examples relative to negative ones across thresholds. The example computes the mean AUC across five validation folds. That mean supports a comparison within this run set. For a real comparison, define data splits before training. Fit transformations inside each fold, choose splits that respect time or entity boundaries when applicable, and leave an independent test set for final evaluation. Otherwise leakage or reuse of validation results can inflate the observed score.
+
+The notebook fits each logged model again on all the synthetic observations after computing CV. Keep the two facts separate: `cv_auc` measures the cross-validation procedure, and the logged estimator was fitted on the full sample. A high score is a reason to review a candidate. Acceptance would also depend on performance on an independent sample, uncertainty across folds and performance at the operating threshold.
+
+## 3. Trace the selection from a query to an artifact
+
+The setup generates a session ID and each training run logs it as the `course_session` tag. The search applies that tag, sorts by `cv_auc` descending, then breaks ties by earliest start time. This prevents a different notebook session in the same experiment from silently contributing a winning run. Start a fresh setup when repeating the whole exercise so the next group is easy to identify.
+
+| Question | Where to look |
+|---|---|
+| Which three settings were compared? | Run names and parameters in the experiment. |
+| How was the winner selected? | The session filter, score, sort, and tie rule in the search cell. |
+| Which trained model belongs to the winner? | Its logged model URI. |
+| Where is the decision recorded? | `evaluation_report.txt` under the selected run's artifacts. |
+
+If search returns no candidates, confirm the training cell completed and the current session ID matches the tags. If you see many runs in the UI, filter conceptually by the session before choosing a result. Compare the selected metric and run ID with the report. That establishes which run the artifact documents.
+
+## 4. Decide how a candidate would move to serving
+
+Tracking keeps provenance about training. Registration creates a governed model version under a three-part Unity Catalog name such as `<catalog>.<schema>.playbook_classifier`. Assign ownership and an approval rule before promoting an alias. An alias like `champion` can move after review. Keep a fixed version in audit evidence if you need to reconstruct an earlier decision.
+
+A serving deployment has its own lifecycle. It needs an approved artifact, access for the serving identity, a request and response schema, appropriately configured compute, and monitoring. Agree on one known input and output and confirm the deployed version before opening the endpoint to consumers. To roll back, a team needs a retained approved version and a plan to restore its serving configuration. The optional registration exercise ends at the governed version and gives you an object to describe in that deployment plan.
+
+## 5. Guided walkthrough
+
 1. Run the setup cell to set the experiment. Confirm the experiment path printed by MLflow.
 2. Run the training cell once to create three runs (`logreg-c0.1`, `logreg-c1`, and `logreg-c10`) with different regularization values. In the Databricks workspace, open **Machine Learning → Experiments**, find the printed experiment path, and confirm all three runs appear.
 3. Run the search and report cell. It selects the run with the highest `cv_auc` from this notebook session (earliest start time breaks a tie) and adds `evaluation_report.txt` to that run. Confirm the printed run ID and metric, open the run, select **Artifacts**, and inspect the report.
@@ -33,13 +70,15 @@ See [MLflow tracking concepts](https://docs.databricks.com/aws/en/mlflow/trackin
 5. Add a Markdown cell with `<experiment-path>` and `<best-run-id>` placeholders, the metric value from the synthetic exercise, and when you would use an alias instead of a fixed model version. Keep actual workspace paths and run IDs in the workspace only.
 
 ## Check your work
+
 The UI shows three runs and the report artifact; `search_runs` identifies the best run by the chosen metric.
 
+Check that the three compared runs have the same session tag and that the report is attached to the run selected by the metric and tie rule. Explain which artifact or record you would use to identify a specific registered version.
+
 ## Deliverable
+
 Keep the executed notebook in the workspace and record redacted experiment/run placeholders, the synthetic exercise metric, and one sentence comparing aliases with fixed versions. If registered, the model owner can set an alias such as `champion` on the approved version with `USE CATALOG` and `USE SCHEMA`. See [alias permissions](https://docs.databricks.com/aws/en/machine-learning/manage-model-lifecycle#set-and-delete-aliases-on-models).
 
-## Worked solution
-See [solution.py](solution.py) for a complete example with a redacted deliverable. Keep actual experiment paths and run IDs in the workspace only.
+## Cleanup
 
-## Access, expected result, and cleanup
 Use notebook compute with MLflow 3 and scikit-learn. The notebook creates its experiment beneath the signed-in user's workspace folder, so you need permission to create experiments there. In **Machine Learning → Experiments**, open the printed experiment and verify three runs; open the selected run's **Artifacts** and inspect `evaluation_report.txt`. UC model registration is optional and requires privileges to create/use the registered model and create a model version; use the best run's logged model URI. If you use the URI pattern `models:/<model_id>`, replace `<model_id>` with the actual model ID; do not paste the angle brackets literally. Creating a model version on an existing model requires ownership or `CREATE MODEL VERSION`, plus `USE CATALOG` and `USE SCHEMA`. Setting an alias requires ownership and the same usage privileges. Remove only your experiment when its evidence is no longer needed.

@@ -2,6 +2,12 @@
 
 Worked example: [solution notebook](solution.py).
 
+## Learning goals
+
+- Explain which data belongs in an operational Postgres database and which data is served there as a managed copy.
+- Trace the source, sync pipeline, Unity Catalog destination and Postgres destination.
+- Choose a sync mode, verify the loaded rows, and diagnose access or freshness issues.
+
 ## Before you start
 
 Open the [assignment notebook](databricks_notebook_source.py). Set its `catalog` and `schema` widgets to the assigned catalog and personal scratch schema you used in [topic 02](../02-unity-catalog/LESSON.md). The source table created by the notebook is:
@@ -18,7 +24,7 @@ The default sync target is in the same Unity Catalog catalog and schema:
 
 The notebook's destination catalog and schema widgets default to the source catalog and schema when left blank. Its destination table defaults to `lakebase_source_synced`, and its database defaults to `databricks_postgres`. If you use a different authorized destination, set the widgets to those exact values and enter the same values in the UI. You need `USE_SCHEMA` and `CREATE_TABLE` on the Unity Catalog schema where the synced table will be created. The notebook creates only the synthetic source table; it does not create a Lakebase project or synced table.
 
-## Choose a Lakebase project
+## 1. Choose a Lakebase project
 
 Start with `databricks postgres list-projects` using the course profile. A new Free Edition account might not have a project yet; Free Edition allows one Lakebase project per account ([current limits](https://docs.databricks.com/aws/en/getting-started/free-edition-limitations)).
 
@@ -47,7 +53,43 @@ Start with `databricks postgres list-projects` using the course profile. A new F
 - **Instructor-managed or other shared workspace:** use only the project assigned by the instructor or administrator. Do not create a project in a shared workspace unless they explicitly authorize it. If none is assigned, skip the Lakebase operations and complete the Unity Catalog exercise.
 - **Command error, missing feature, or permission denied:** this is not an empty project list. Do not attempt project creation; record that Lakebase is unavailable or access is missing, then complete the Unity Catalog exercise.
 
-## Walkthrough
+## 2. Follow the data through both namespaces
+
+The lab starts with three synthetic profiles in a managed Unity Catalog source table. A Lakebase sync creates a managed copy that an application can query from Postgres. Unity Catalog exposes a synced table that references the sync pipeline. Identify that catalog object and the physical Postgres destination independently when troubleshooting.
+
+| Location | Role | Assignment value |
+|---|---|---|
+| Unity Catalog source | Authoritative profile rows for the exercise | `<catalog>.<schema>.lakebase_source` |
+| Unity Catalog synced table | Catalog object associated with the sync | `<destination_catalog>.<destination_schema>.lakebase_source_synced` by default |
+| Lakebase target | Database selected within a project and branch | `databricks_postgres` by default on a new project |
+| Postgres table | Application read destination inside the chosen database | `<destination_schema>.lakebase_source_synced` by default |
+
+When destination catalog and schema are blank, the notebook uses the entered source values. If an instructor assigns a different destination, keep the widget values and UI destination in sync. The destination catalog is part of the Unity Catalog name. The destination schema and table names identify the Postgres object once you have connected to the correct branch and database.
+
+An app could use the synced profile table to display a user's segment and score. Store an app-owned preference or a user's latest interaction in a separate operational table with its own owner and update policy. Use read queries for the synced table and propose changes to the profiles upstream in Unity Catalog. Registering a Postgres database as a catalog is a separate direction of access that lets supported Databricks compute query it. [Synced tables](https://docs.databricks.com/aws/en/oltp/projects/sync-tables)
+
+## 3. Choose a key and refresh cadence
+
+One current profile per user makes `user_id` an appropriate unique key. Before creating a sync, check the source preview for nulls and duplicates. A real feed with more than one observation per user needs an explicit rule for choosing the current record or a different key. Using a primary key tells the copy how to identify a row. It does not choose which source values should represent the latest business state.
+
+| Sync mode | Data movement | When to consider it |
+|---|---|---|
+| Snapshot | Copies the full source each time it runs | A small table and a refresh that can be initiated after reviewing the data. |
+| Triggered | Applies source changes when a refresh runs, with a supported change feed | Updates made in batches on a known cadence. |
+| Continuous | Applies source changes on an ongoing basis, with a supported change feed | An application with a stricter freshness requirement. |
+
+Choose **On-demand → Snapshot** for the three synthetic rows. The initial copy runs after creation. Later runs require a trigger, such as **Sync now** or a configured job. An updated source does not establish that the current copy reflects it. Record the last completed update and check its result against the expected source version. For a production reader, decide whether it can show an older value when its freshness target is missed.
+
+## 4. Verify each stage before connecting a consumer
+
+Start by reviewing the notebook's source name, columns, key uniqueness and row count. Next, inspect the synced table's **Overview** and confirm the pipeline completed its initial snapshot. Finally, select the same project, branch and database in Lakebase before running the read-only verification query. Compare rows by `user_id` and inspect values such as `segment` and `engagement_score`. A count alone can miss rows copied from a different branch or earlier snapshot.
+
+Distinguish a missing object from missing access. A successful project list with zero results is different from a failed list call. A Lakebase SQL connection can also succeed while a query fails to resolve a table, for instance if the branch or schema differs from the intended target. A pending pipeline run and a denied Postgres read should be recorded as separate observations.
+
+For a service deployment, record its read identity, connection target, required freshness and expected behavior if the copy becomes unavailable. Confirm the application connects to an approved dev branch for the initial test. Verify a known key against the completed sync before directing consumers to the approved target. If the lab can only create the Unity Catalog source, document which later stage could not be exercised.
+
+## 5. Guided walkthrough
+
 
 1. For the selected project, copy its actual project ID into `databricks postgres list-branches projects/<PROJECT_ID>`, replacing `<PROJECT_ID>` and removing the brackets. Run the branch command only for a project that was listed. A new project has the `production` branch; use the branch assigned by the instructor in a shared workspace. Keep actual project IDs out of saved notes.
 
@@ -80,6 +122,8 @@ Start with `databricks postgres list-projects` using the course profile. A new F
 ## Check your work
 
 The synthetic source is `<catalog>.<schema>.lakebase_source`. If you created the sync, its Unity Catalog name is `<destination_catalog>.<destination_schema>.<destination_table>`, and its Postgres table is `<destination_schema>.<destination_table>` in the selected database. Confirm the `user_id` primary key is unique, the initial Snapshot completed, and the Postgres query returns the three source rows. Otherwise record why the sync was skipped.
+
+Check the fully qualified source and synced Unity Catalog names against the selected branch, database, and Postgres schema/table. Confirm all three `user_id` records after a completed Snapshot or record the first unavailable step.
 
 ## Deliverable
 

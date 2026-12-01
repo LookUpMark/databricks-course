@@ -1,11 +1,20 @@
 # Assignment 07 — AI/BI Dashboards
 
+[Worked example](solution.py)
+
+## Learning goals
+
+- Define paid revenue once and build three dashboard datasets at explicit grains.
+- Choose visualization fields, labels and data permissions deliberately.
+- Verify the published experience and explain what changes in operational deployment.
+
 ## Before you start
+
 Complete [topic 03](../03-genie/LESSON.md) and keep its `orders` table. Use the same catalog and existing personal schema in the notebook widgets. You need `USE CATALOG`, `USE SCHEMA`, `CREATE TABLE` on that schema to create the view, and `SELECT` on `orders`. You also need the Databricks SQL entitlement, `CAN USE` on a SQL warehouse, and permission to create and publish a dashboard.
 
 In the [notebook](databricks_notebook_source.py), run the setup and **Exercise 1 — curated view** cells with your catalog and schema. This creates `<catalog>.<schema>.v_orders_revenue`. Then run the verification queries in the next cell to check that the view returns data. Do this preparation once before creating the dashboard; the `CREATE VIEW` statement is not a dashboard dataset query.
 
-## From curated data to a published view
+## 1. From curated data to a published view
 
 A dashboard separates data preparation from presentation. The notebook creates one governed view that defines the revenue rule; each dashboard dataset is a read query over that view; visualizations map returned fields to charts and KPI widgets. Keeping the business rule in the view prevents separate dashboard queries from silently defining revenue differently.
 
@@ -23,7 +32,36 @@ With **Share data permissions**, queries use the publisher's data permissions. V
 
 Dashboard filters only affect display and can be changed by viewers. Enforce row and column access through Unity Catalog, not through a hidden chart or fixed filter. See [dashboard sharing](https://docs.databricks.com/aws/en/dashboards/share/share) and [dashboard filters](https://docs.databricks.com/aws/en/dashboards/manage/filters/).
 
-## Walkthrough
+## 2. Define dataset grains and check that totals agree
+
+The source and revenue view have one row per order. The view assigns the order amount to paid rows and zero to other statuses. Each dataset chooses its own aggregation over that shared rule. This makes the status chart include pending and refund categories with zero counted revenue and keeps the KPI consistent with the sum of daily values.
+
+| Dataset | Result grain | Expected shape |
+|---|---|---|
+| Daily revenue | One row per date represented in the source | Five dates. March 1 and May 11 contribute zero. Dates absent from the source remain absent. |
+| Revenue by status | One row per status | Paid EUR 470, pending zero, refund zero. |
+| Total revenue KPI | One row for the full input | EUR 470 before applying any dashboard filters. |
+
+Place the time field on the horizontal axis and revenue on the vertical axis of the line chart. Use status categories and their aggregate for the bar chart. Set the counter to `total_revenue`, with EUR in its label or formatting. Titles should distinguish a sum from an order count. Recheck all totals after adding a filter. A date control can only affect the widgets it is wired to, and dataset grain determines which fields are available to wire up.
+
+An operational widget needs its own question and data contract. For example, a count of pending orders by order date shows backlog activity in this synthetic dataset. Define pending counts explicitly and include a time window or last refreshed timestamp if readers must decide whether to act. A revenue chart alone cannot show order processing health.
+
+## 3. Separate the viewer experience from the query identity
+
+When reviewing publication, answer three questions. Who can open the published dashboard? Which credentials are used for data? Which compute runs the datasets? The answer to the first is the dashboard sharing configuration. The data permission mode determines whether the publisher's or the individual viewer's access applies. The selected warehouse supplies the compute.
+
+Before publishing with publisher data permissions, review exactly which result sets would be available to the intended audience. With individual data permissions, confirm that a viewer who has the expected catalog access can render the dashboards and that a viewer with a narrower scope receives only their authorized results or the expected permission outcome. A visualization can hide a field from view, but that is a design choice. Enforce access on the governed objects.
+
+When a chart is blank, use the dataset editor to see whether the query returns rows. Check the configured warehouse, resolved view name, viewer data identity, filters and chart bindings in that order. Record if the saved draft runs but the published URL still has the preceding configuration. Republish after updating the draft.
+
+## 4. Take a dashboard from a lab to a release
+
+Keep a record of the governed view definition, read queries, warehouse, audience and data permission mode. Confirm each dataset against the signed-off metric definition before publishing. A development dashboard can be moved through an exported definition or a bundle when the team needs reviewable deployment. Resolve environment-specific data and warehouse dependencies before publication.
+
+For production, decide whether data freshness comes from queries, scheduled refreshes or upstream jobs. Give viewers a freshness signal when decisions depend on recent data. Before replacing a published version, capture its existing configuration and check the new version against the same seed or validation cases. An owner should be able to explain how to restore a previously published configuration if a required chart or permission setting changes.
+
+## 5. Guided walkthrough
+
 1. In the sidebar, select **New → Dashboard**. Name it for the assignment.
 2. Under **Data**, select **Add SQL dataset** and create three separate datasets. Before running each query, replace `YOUR_CATALOG` and `YOUR_SCHEMA` with the exact catalog and schema you entered in the notebook widgets. Keep the backticks around the identifiers, but do not paste the placeholder names literally. The notebook's `CREATE VIEW` statement is already run in the preparation step above; add only these `SELECT` queries as datasets:
 
@@ -62,13 +100,14 @@ Dashboard filters only affect display and can be changed by viewers. Enforce row
 7. In the notebook deliverable, use `<dashboard-url>` instead of the actual URL. Explain one additional widget useful for operations health without listing user or group names.
 
 ## Check your work
+
 The dashboard is published, all three widgets render data from the curated view, and its intended audience is set. Keep the actual URL and access list in the workspace.
 
-## Deliverable
-Record `<dashboard-url>`, the intended audience category, and one paragraph proposing an operations-health widget and why it helps. Do not copy user or group names into saved notes.
+Confirm the published KPI equals the sum of the daily and status datasets for the unfiltered seed data. Explain the dashboard audience and data permission mode, and how you would verify the view using a viewer with the intended scope.
 
-## Worked solution
-See [solution.py](solution.py) for a complete example with an example deliverable. Keep its redacted URL shape in saved notes.
+## Deliverable
+
+Record `<dashboard-url>`, the intended audience category, and one paragraph proposing an operations-health widget and why it helps. Do not copy user or group names into saved notes.
 
 ## Cleanup
 

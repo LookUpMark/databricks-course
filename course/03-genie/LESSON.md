@@ -1,9 +1,18 @@
 # Assignment 03 — Genie Agents
 
+[Worked example](solution.py)
+
+## Learning goals
+
+- Configure Genie over the topic's synthetic table and express paid revenue as a testable business rule.
+- Choose useful sources, descriptions, instructions and examples.
+- Validate generated SQL against independently calculated answers.
+
 ## Before you start
+
 Open the [assignment notebook](databricks_notebook_source.py), set non-empty `catalog` and `schema` widgets, and run the setup and sanity-query cells before creating the Genie Agent. They create a clearly labeled synthetic `orders` table in your personal scratch schema; the agent is created separately in the workspace UI. You need the Databricks SQL entitlement, `CAN USE` on a Pro or serverless SQL warehouse, `USE CATALOG`, `USE SCHEMA`, and `SELECT` on the data the agent queries. Creating `orders` requires `CREATE TABLE`. Replacing it also requires ownership or `MANAGE` on the table; run this only in your personal schema. When editing an existing Genie Agent, you need at least `CAN EDIT`. See [Genie Agent requirements](https://docs.databricks.com/aws/en/genie-agents/set-up).
 
-## What a Genie Agent is configured to do
+## 1. What a Genie Agent is configured to do
 
 A Genie Agent is a governed natural-language interface over a selected set of Unity Catalog assets. It uses the configured SQL warehouse to run queries, while Unity Catalog still evaluates data access for each end user. Sharing the agent does not give a user permission to tables they cannot read; row filters and column masks on the tables remain in force.
 
@@ -23,7 +32,37 @@ This lab creates and configures a Genie Agent workspace object. It does not depl
 
 See [Genie Agent setup](https://docs.databricks.com/aws/en/genie-agents/set-up), [Genie Agent modes](https://docs.databricks.com/aws/en/genie-agents/concepts), and [tuning Genie Agent quality](https://docs.databricks.com/aws/en/genie-agents/tune-quality/).
 
-## Walkthrough
+## 2. Define the metric before asking the question
+
+The synthetic table has one row per order. `order_id` identifies it, `order_date` determines its month, `amount` is denominated in EUR, and `status` distinguishes paid, pending and refund rows. Paid revenue sums `amount` only for `status = 'paid'`. Monthly paid revenue groups those rows by month of order date and sorts the result chronologically.
+
+Attach the meaning of individual columns to table metadata. Put rules that apply across questions in the agent instructions and show the intended query shape under **Examples**. These sources complement one another. The example uses an ordinary read-only query, while trusted assets are curated parameterized examples or functions where supported. Inspect the generated SQL whichever evidence the agent used.
+
+A grouped query only emits months with qualifying rows. The seed data produces January, February and April 2026. If a business user wants every month including months with zero paid revenue, that is another query contract and requires a month calendar or equivalent series and an explicit fill rule. Compare answers against the contract you chose.
+
+## 3. Build and reuse a small reference set
+
+Check the source, predicate, grain and calculation before judging the answer prose. Different queries can reach the same aggregate by accident. The three exercise cases use different combinations of grouping and filters.
+
+| Prompt | Expected result for the seed data | Query evidence |
+|---|---|---|
+| Total paid revenue | EUR 470 | Sum over paid rows without monthly grouping. |
+| Paid revenue by month | January EUR 100, February EUR 250, April EUR 120 | Paid predicate plus order month as the grouping key. |
+| Count pending orders | One | Pending predicate and an order count. |
+| Revenue by country | No country dimension in the source | An explicit limitation or a clarifying question. |
+
+Use the last case as an extension to see how Genie handles a question beyond its data. Record a weak answer and identify whether the issue is the source, the vocabulary, the query, or the presentation. Change one instruction or example, ask the original question again, and rerun a neighboring question such as the pending count. Keeping the input and reference result fixed lets you attribute observed differences more carefully.
+
+Check access independently of quality. The warehouse executes SQL. Unity Catalog evaluates the querying identity and can apply row filters and column masks. If users have different data scope, agree on the business rule and validate an expected result for each appropriate viewer scope.
+
+## 4. Prepare the agent for another consumer
+
+Topic 04 calls the Genie Agent from code. Keep the agent ID in your workspace and capture the reference question that demonstrates its expected behavior. The caller should review the answer and SQL attachments if they are available. An application can surface the evidence with the answer so the same semantics check remains possible outside the UI.
+
+To recreate this configuration in another workspace, resolve the equivalent catalog, schema, table and warehouse. Update the example's fully qualified table name and confirm that local statuses and units still match the instructions. Repeat the reference set after editing business definitions, switching the source, or changing the execution context. For a shared agent keep an accountable owner of the revenue definition and example queries.
+
+## 5. Guided walkthrough
+
 1. In the notebook, run the table creation cell and the comment-verification cell. Confirm the table and column comments describe the business meaning, especially which orders count as revenue.
 2. Run the sanity SQL cell and note the reference result: paid revenue is EUR 100 for 2026-01, EUR 250 for 2026-02, and EUR 120 for 2026-04. The refund and pending rows are excluded. Compare Genie with this result.
 3. In the workspace sidebar, click **Genie Agents → New**. Select the `orders` table in your lab schema and click **Create**. Genie Code opens with context suggestions; review them before accepting. To change sources later, use **Configure → Data**.
@@ -43,14 +82,15 @@ See [Genie Agent setup](https://docs.databricks.com/aws/en/genie-agents/set-up),
 7. Add a final Markdown cell recording a placeholder for the agent name (not its actual workspace name), the questions, SQL correctness, and an instruction you added or refined.
 
 ## Check your work
+
 The agent uses the intended schema/table, instructions and the example query are saved, and you reviewed the SQL for all three questions.
 
+Confirm that the monthly SQL excludes refund and pending orders and that the pending query still returns one. Record the change you made to context, the response you compared, and any access limitation.
+
 ## Deliverable
+
 Keep notebook outputs in the workspace and record `<genie-agent>` instead of its actual name, the three questions, whether Genie generated correct SQL, and one instruction added after review.
 
 ## Cleanup
+
 Keep the agent through topic 04 and the `orders` table through topics 05, 07 and 13. Then delete the Genie Agent from its **⋮** menu if you no longer need it and uncomment the notebook cleanup cell to drop the assignment's `orders` table. Keep your schema. Deleting the agent/table requires appropriate ownership or privileges.
-
-## Worked solution
-
-Compare your work with the [solution notebook](solution.py).

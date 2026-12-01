@@ -1,11 +1,50 @@
 # Assignment 09 — Lakeflow Jobs
 
+[Worked example](solution.py)
+
+## Learning goals
+
+- Read a Lakeflow Jobs task graph and the separate dataset graph inside its pipeline.
+- Trace configuration from a bundle target to a deployed resource and individual run.
+- Inspect run evidence and design dependencies and retries for a production workflow.
+
 ## Before you start
+
 Open the [companion notebook](databricks_notebook_source.py), follow the [bundle setup](../../README.md#run-the-bundle), and use an existing [personal Unity Catalog schema](../02-unity-catalog/LESSON.md). From the repository root, review the [job YAML](../../resources/sample_job.job.yml) and the [pipeline YAML](../../resources/playbook_etl.pipeline.yml). This walkthrough deploys and runs only the `dev` target.
 
 The pipeline's run-as identity needs `USE CATALOG`, `USE SCHEMA`, and `CREATE MATERIALIZED VIEW` on the destination. It also needs `SELECT` on `samples.nyctaxi.trips` and usage privileges on the source catalog and schema. The job's identity needs usage privileges on the destination and read access to the same sample table for the wheel task. See [pipeline permissions](https://docs.databricks.com/aws/en/ldp/privileges) and [Unity Catalog requirements for pipelines](https://docs.databricks.com/aws/en/ldp/unity-catalog#requirements).
 
-## Walkthrough
+## 1. Read the two dependency graphs
+
+A job is a definition, and each invocation creates a run with task-level results. The course job starts with `notebook_task`. Both `python_wheel_task` and `refresh_pipeline` depend on it. They can run in parallel after the prerequisite succeeds. The task types describe distinct execution entry points: a notebook path, a wheel package entry point, and a deployed pipeline ID.
+
+Inside the pipeline, Lakeflow resolves dependencies from reads between datasets. It can execute independent datasets in parallel. In the example the fares-by-zone aggregate reads `sample_trips_playbook`. The configured glob selects which source files to load. File order does not determine the execution graph. The definition of the downstream read is what establishes the dataset dependency.
+
+When a job fails, identify the first failed task and distinguish downstream tasks that did not start. If the pipeline task fails, inspect the pipeline update and the dataset graph to locate the first failing transformation or destination operation. For example, a missing catalog in the pipeline configuration requires checking its deployed destination. Rerunning the upstream notebook with another widget value does not update that pipeline.
+
+## 2. Track configuration across deployment and execution
+
+Bundle variables are resolved for a target when the definition is validated and deployed. Here they set the pipeline's destination and provide defaults for job parameters. The `dev` target creates a personal resource namespace and development configuration. The YAML key `sample_job` selects the job within the bundle; the displayed name can have a development prefix.
+
+| Configuration | When it is resolved | Where to check |
+|---|---|---|
+| CLI profile and `--target dev` | When selecting the workspace and bundle target | CLI output and the deployed development resource. |
+| `BUNDLE_VAR_catalog` and `BUNDLE_VAR_schema` | When building deployed configuration | `.env`, validation output and pipeline destination settings. |
+| Job catalog/schema overrides | At job run time | Run parameters, notebook widgets and wheel arguments. |
+| Pipeline target catalog/schema | When deploying the pipeline definition | Pipeline settings and update output. |
+
+Use the same catalog and schema in the bundle and job parameters for this lab. If you change the destination, update the bundle variables and redeploy. Verify the destination before starting a fresh run. The job and pipeline operations also depend on their run identities and grants. Confirm access to the sample source and creation access on the specific destination for those identities.
+
+## 3. Design retries, validation and release ownership
+
+Sketch an ingest → train → evaluate job with one contract per task. Ingest publishes a known data snapshot or version. Train reads that version and produces a model and run identifier. Evaluate reads the model and reports whether a predefined metric passes. Choose how to communicate these small identifiers between tasks and store the data and artifacts in governed locations.
+
+Retry a transient compute or network failure when rerunning the task can safely reuse its input. Decide what to do when a write may have succeeded before an error was reported. An ingest that appends duplicate rows and a training task that registers duplicate candidates are examples requiring idempotent writes or unique run keys. A denied grant or invalid destination generally requires a configuration correction rather than repeated execution. Make retries and failure notifications explicit in your design.
+
+Before deploying a production target, identify its deployment and run identities, root path, cluster or serverless settings, triggers and permissions. Review the resolved target, run a representative dev job and inspect all three task outputs. A successful deployment creates or updates definitions. A successful run demonstrates that the task graph executed under those settings.
+
+## 4. Guided walkthrough
+
 1. In the YAML, identify the `notebook_task`, `python_wheel_task`, and `refresh_pipeline` task types, parameters, compute configuration, and dependencies. The sample job YAML has no explicit retry policy; note this separately from the retry policy you choose for your design exercise. Note the job key `sample_job`.
 
    **Job task order:** `depends_on` in `sample_job.job.yml` makes `notebook_task` a prerequisite of both downstream tasks. After it succeeds, `python_wheel_task` and `refresh_pipeline` run in parallel. This controls job tasks only.
@@ -61,7 +100,7 @@ task run-job -- sample_job
 
 Do not use `bundle run --params` to change the pipeline destination: those values override the job parameters for that run only. If the error still names the placeholder after a successful `task deploy-dev`, check that the edited `.env` contains the actual catalog and schema values and that the command is running from this repository.
 
-## How a production target would differ
+### How a production target would differ
 
 This bundle defines the personal `dev` target. In `development` mode, the CLI prefixes deployed resource names and pauses the periodic trigger. For a production target, configure the deployment identity, an owner-controlled `workspace.root_path`, the desired trigger state, and permissions explicitly. The following fragment selects the mode. See [bundle deployment modes](https://docs.databricks.com/aws/en/dev-tools/bundles/deployment-modes).
 
@@ -72,13 +111,15 @@ targets:
 ```
 
 ## Check your work
+
 The dev job exists and its run completed successfully; the UI run details match the task graph and parameters in the bundle, and the notebook task output shows the configured catalog and schema.
 
+Verify that both downstream tasks began after the notebook prerequisite and that the pipeline published to the catalog and schema you deployed. Identify the first failed step if either graph did not complete and record the observed error class.
+
 ## Deliverable
+
 Record `<job-url>`, `<job-run-id>`, `<task-run-id>`, the DAG design, and what the dev target changed in the deployed resource. Keep actual workspace URLs and IDs in the workspace only.
 
-## Worked solution
-See [solution.py](solution.py) for a complete example with a redacted deliverable. Keep actual workspace URLs and IDs in the workspace only.
+## Cleanup
 
-## Access, expected result, and cleanup
 The deploying identity needs permission to create and run jobs and pipelines on serverless compute in the selected workspace. The expected DAG is `notebook_task` followed by `python_wheel_task` and `refresh_pipeline` in parallel. Within the pipeline, the fares aggregate reads the trips materialized view. Save the job and run evidence before following the [bundle cleanup instructions](../../README.md#run-the-bundle).
