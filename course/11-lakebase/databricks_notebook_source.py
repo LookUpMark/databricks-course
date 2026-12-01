@@ -1,89 +1,100 @@
 # Databricks notebook source
 # Assignment 11 - Lakebase (managed Postgres OLTP).
-# Creates only a synthetic Unity Catalog source table. Reuse or create the one
+# Creates only the synthetic Unity Catalog source table, which the later topics reuse. Reuse or create the one
 # Free Edition project when appropriate; shared-workspace projects must be assigned.
 
 # COMMAND ----------
 # MAGIC %md
 # MAGIC # Assignment 11 — Lakebase
 # MAGIC
-# MAGIC **Goal**: see where Lakebase sits in the stack and prepare its data path.
+# MAGIC Create a three-row Unity Catalog source table, copy it into Lakebase with a synced table, and read the copy
+# MAGIC from Postgres.
 # MAGIC
-# MAGIC Lakebase is managed Postgres for apps and agents; Unity Catalog is our
-# MAGIC lakehouse. A synced table copies a Unity Catalog source into Postgres and
-# MAGIC creates a corresponding synced object in Unity Catalog.
+# MAGIC Theory, prerequisites and detailed guidance: `LESSON.md`.
 # MAGIC
-# MAGIC Source: `<catalog>.<schema>.lakebase_source`
-# MAGIC Synced Unity Catalog table: `<destination_catalog>.<destination_schema>.<destination_table>`
-# MAGIC Postgres table: `<destination_schema>.<destination_table>` in `<lakebase_database>`
-# MAGIC This notebook creates only the synthetic source table, not Lakebase resources.
-# MAGIC
-# COMMAND ----------
-# MAGIC %md
-# MAGIC ## Learning goals
-# MAGIC
-# MAGIC - Explain which data belongs in an operational Postgres database and which data is served there as a managed copy.
-# MAGIC - Trace the source, sync pipeline, Unity Catalog destination and Postgres destination.
-# MAGIC - Choose a sync mode, verify the loaded rows, and diagnose access or freshness issues.
+# MAGIC Required: your topic 02 catalog and scratch schema, `USE_SCHEMA` and `CREATE_TABLE` on the schema that will
+# MAGIC hold the synced table, and the `databricks` CLI with the course profile.
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## Before you start
+# MAGIC ## Step 1 — List the Lakebase projects
 # MAGIC
-# MAGIC Start with your topic 02 scratch catalog and schema. In the local terminal use the course CLI profile to list Lakebase projects. Reuse an existing Free Edition project or the project assigned in a shared workspace. Treat a denied command or missing feature as a limitation and complete the source-only path if necessary.
+# MAGIC 1. In a local terminal that uses the course profile, run the command below.
+# MAGIC 2. Note which outcome you get: projects, an empty list, or an error. Step 2 says what each one allows.
+# MAGIC
+# MAGIC ```bash
+# MAGIC databricks postgres list-projects
+# MAGIC ```
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## 1. Follow the data through both namespaces
+# MAGIC ## Step 2 — Decide which project you may use
 # MAGIC
-# MAGIC The lab starts with three synthetic profiles in a managed Unity Catalog source table. A Lakebase sync creates a managed copy that an application can query from Postgres. Unity Catalog exposes a synced table that references the sync pipeline. Identify that catalog object and the physical Postgres destination independently when troubleshooting.
-# MAGIC
-# MAGIC | Location | Role | Assignment value |
-# MAGIC |---|---|---|
-# MAGIC | Unity Catalog source | Authoritative profile rows for the exercise | `<catalog>.<schema>.lakebase_source` |
-# MAGIC | Unity Catalog synced table | Catalog object associated with the sync | `<destination_catalog>.<destination_schema>.lakebase_source_synced` by default |
-# MAGIC | Lakebase target | Database selected within a project and branch | `databricks_postgres` by default on a new project |
-# MAGIC | Postgres table | Application read destination inside the chosen database | `<destination_schema>.lakebase_source_synced` by default |
-# MAGIC
-# MAGIC When destination catalog and schema are blank, the notebook uses the entered source values. If an instructor assigns a different destination, keep the widget values and UI destination in sync. The destination catalog is part of the Unity Catalog name. The destination schema and table names identify the Postgres object once you have connected to the correct branch and database.
-# MAGIC
-# MAGIC An app could use the synced profile table to display a user's segment and score. Store an app-owned preference or a user's latest interaction in a separate operational table with its own owner and update policy. Use read queries for the synced table and propose changes to the profiles upstream in Unity Catalog. Registering a Postgres database as a catalog is a separate direction of access that lets supported Databricks compute query it. [Synced tables](https://docs.databricks.com/aws/en/oltp/projects/sync-tables)
+# MAGIC 1. Free Edition, a project is listed: reuse it, create nothing.
+# MAGIC 2. Free Edition, empty list after a successful command: create the account's single project in Step 3, and
+# MAGIC    only in this case.
+# MAGIC 3. Shared workspace: only the project assigned by the instructor or administrator; create none without
+# MAGIC    their explicit authorization.
+# MAGIC 4. Command failed, feature missing or access denied: not an empty list, so do not try to create a project.
+# MAGIC 5. No usable project? Skip the Lakebase steps, do only the Unity Catalog ones, and record why.
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## 2. Choose a key and refresh cadence
+# MAGIC ## Step 3 — Create the project (Free Edition, empty list only)
 # MAGIC
-# MAGIC One current profile per user makes `user_id` an appropriate unique key. Before creating a sync, check the source preview for nulls and duplicates. A real feed with more than one observation per user needs an explicit rule for choosing the current record or a different key. Using a primary key tells the copy how to identify a row. It does not choose which source values should represent the latest business state.
+# MAGIC UI walkthrough: LESSON.md, section "Choose a Lakebase project".
 # MAGIC
-# MAGIC | Sync mode | Data movement | When to consider it |
-# MAGIC |---|---|---|
-# MAGIC | Snapshot | Copies the full source each time it runs | A small table and a refresh that can be initiated after reviewing the data. |
-# MAGIC | Triggered | Applies source changes when a refresh runs, with a supported change feed | Updates made in batches on a known cadence. |
-# MAGIC | Continuous | Applies source changes on an ongoing basis, with a supported change feed | An application with a stricter freshness requirement. |
-# MAGIC
-# MAGIC Choose **On-demand → Snapshot** for the three synthetic rows. The initial copy runs after creation. Later runs require a trigger, such as **Sync now** or a configured job. An updated source does not establish that the current copy reflects it. Record the last completed update and check its result against the expected source version. For a production reader, decide whether it can show an older value when its freshness target is missed.
+# MAGIC 1. App switcher, upper-right corner → **Lakebase App** → **New project**.
+# MAGIC 2. **Display name**: `Lakebase Course`. Note the exact project ID after checking the derived resource name
+# MAGIC    (such as `projects/lakebase-course`).
+# MAGIC 3. Postgres version: keep the suggested one unless your instructor tells you otherwise. Region: the workspace's.
+# MAGIC 4. Start the creation and wait until the project is ready.
+# MAGIC 5. Run `databricks postgres list-projects` again and find the project.
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## 3. Verify each stage before connecting a consumer
+# MAGIC ## Step 4 — Alternative: create the project with the CLI
 # MAGIC
-# MAGIC Start by reviewing the notebook's source name, columns, key uniqueness and row count. Next, inspect the synced table's **Overview** and confirm the pipeline completed its initial snapshot. Finally, select the same project, branch and database in Lakebase before running the read-only verification query. Compare rows by `user_id` and inspect values such as `segment` and `engagement_score`. A count alone can miss rows copied from a different branch or earlier snapshot.
+# MAGIC Alternative to Step 3, from the repository root in PowerShell. Skip it when a project is already listed.
 # MAGIC
-# MAGIC Distinguish a missing object from missing access. A successful project list with zero results is different from a failed list call. A Lakebase SQL connection can also succeed while a query fails to resolve a table, for instance if the branch or schema differs from the intended target. A pending pipeline run and a denied Postgres read should be recorded as separate observations.
+# MAGIC ```powershell
+# MAGIC databricks postgres create-project lakebase-course --json '@course/11-lakebase/project-request.json'
+# MAGIC ```
 # MAGIC
-# MAGIC For a service deployment, record its read identity, connection target, required freshness and expected behavior if the copy becomes unavailable. Confirm the application connects to an approved dev branch for the initial test. Verify a known key against the completed sync before directing consumers to the approved target. If the lab can only create the Unity Catalog source, document which later stage could not be exercised.
+# MAGIC The JSON file gives the project the display name `Lakebase Course`; `lakebase-course` is the project ID.
+# MAGIC When creation has finished, run `databricks postgres list-projects` again and check that the project appears.
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## 4. Guided walkthrough
+# MAGIC ## Step 5 — List the branches of your project
 # MAGIC
-# MAGIC 1. In your local terminal, list projects with `databricks postgres list-projects`. Select the assigned or existing project and inspect branches with `databricks postgres list-branches projects/<PROJECT_ID>`. Follow the lesson's new-project path only when applicable.
-# MAGIC 2. Run the notebook setup with your source `catalog` and `schema`. Review the printed destination catalog, schema, table and database. Verify that the source has three distinct non-null `user_id` values.
-# MAGIC 3. If authorized, in **Catalog → source table → Create → Synced table**, enter the printed Unity Catalog destination and select the intended Lakebase project, branch and database. Choose **On-demand → Snapshot** and the unique `user_id` key.
-# MAGIC 4. Wait for the initial sync in **Overview**. In the Lakebase SQL Editor choose that same project, branch and database and run the read query in the detailed exercise cell.
-# MAGIC 5. Record whether the Postgres result matched the source, including the snapshot outcome. If Lakebase is unavailable, record the missing stage and describe the planned destination.
+# MAGIC 1. Run this only for a project that `databricks postgres list-projects` listed. Replace `<PROJECT_ID>` with
+# MAGIC    its actual ID and remove the brackets.
+# MAGIC
+# MAGIC ```bash
+# MAGIC databricks postgres list-branches projects/<PROJECT_ID>
+# MAGIC ```
+# MAGIC
+# MAGIC 2. Note the branch to use everywhere: `production` for a new project; in a shared workspace, the branch the
+# MAGIC    instructor assigned.
+# MAGIC 3. Keep actual project IDs out of saved notes: write `<project>` and `<branch>` there instead.
 
 # COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 6 — Set the notebook inputs
+# MAGIC
+# MAGIC 1. Run the first cell: it creates the six widgets.
+# MAGIC 2. In the widget panel, type your topic 02 `catalog` and `schema`, then run the second cell: no output means
+# MAGIC    valid values.
+# MAGIC 3. Leave `destination_catalog` and `destination_schema` blank unless another destination was assigned: blank
+# MAGIC    reuses the source values. Was one assigned? Type its exact values here and in the Step 9 dialog.
+# MAGIC 4. Keep `destination_table` at `lakebase_source_synced`.
+# MAGIC 5. `lakebase_database`: `databricks_postgres` on a new project, otherwise the database given for the
+# MAGIC    existing one.
+
+# COMMAND ----------
+# DBTITLE 1,Create the widgets
+# Six text widgets: source catalog and schema, destination names, and the Lakebase database.
 dbutils.widgets.text("catalog", defaultValue="")
 dbutils.widgets.text("schema", defaultValue="")
 dbutils.widgets.text("destination_catalog", defaultValue="")
@@ -91,9 +102,10 @@ dbutils.widgets.text("destination_schema", defaultValue="")
 dbutils.widgets.text("destination_table", defaultValue="lakebase_source_synced")
 dbutils.widgets.text("lakebase_database", defaultValue="databricks_postgres")
 # COMMAND ----------
-
+# DBTITLE 1,Read and validate the widget values
 catalog = dbutils.widgets.get("catalog").strip()
 schema = dbutils.widgets.get("schema").strip()
+# A blank destination catalog or schema falls back to the source catalog or schema.
 destination_catalog = dbutils.widgets.get("destination_catalog").strip() or catalog
 destination_schema = dbutils.widgets.get("destination_schema").strip() or schema
 destination_table = dbutils.widgets.get("destination_table").strip()
@@ -102,53 +114,26 @@ lakebase_database = dbutils.widgets.get("lakebase_database").strip()
 import re
 
 _IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+# Catalog, schema and table names must be simple identifiers, for example without dots or spaces.
 if any(
     not _IDENTIFIER.fullmatch(value)
     for value in (catalog, schema, destination_catalog, destination_schema, destination_table)
 ):
-    raise ValueError(
-        "Set catalog/schema from topic 02 and simple destination catalog, schema, and table identifiers."
-    )
+    raise ValueError("Set catalog/schema from topic 02 and simple destination catalog, schema, and table identifiers.")
 if not lakebase_database:
     raise ValueError("Set lakebase_database to the database selected for the project.")
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## Lesson recap
+# MAGIC ## Step 7 — Create the source table
 # MAGIC
-# MAGIC | Concept | What it is |
-# MAGIC |---|---|
-# MAGIC | Project | Container for Postgres databases and branches; Free Edition allows one per account |
-# MAGIC | Branch | Isolated copy — `production` by default; feature branches for dev work |
-# MAGIC | Source UC table | `<catalog>.<schema>.lakebase_source` |
-# MAGIC | Synced UC table | `<destination_catalog>.<destination_schema>.<destination_table>` |
-# MAGIC | Postgres table | `<destination_schema>.<destination_table>` in `<lakebase_database>` |
-# MAGIC | Snapshot key | `user_id`; unique and non-null in this synthetic source |
-# MAGIC | Registered catalog | Optional read-only view of a Lakebase database in Unity Catalog |
-# MAGIC
-# MAGIC CLI: `databricks postgres list-projects`, then `databricks postgres list-branches projects/<PROJECT_ID>` · UI: app switcher → Lakebase App → project → branch → database
-# MAGIC
-# COMMAND ----------
-# DBTITLE 1,Exercise 1 — list Lakebase projects from your terminal
-# MAGIC %md
-# MAGIC In an authenticated terminal, run `databricks postgres list-projects`.
-# MAGIC - Free Edition: reuse the one listed project. If the command succeeds with an empty list,
-# MAGIC   create the account's single project. In the UI, open the app switcher → **Lakebase App** →
-# MAGIC   **New project**. Set **Display name** to `Lakebase Course` and verify the generated resource
-# MAGIC   name shown in the dialog (for example, `projects/lakebase-course`). Keep the suggested
-# MAGIC   Postgres version; the region is set by the workspace. A new project has a `production` branch
-# MAGIC   and a `databricks_postgres` database. Use its actual project ID from the UI/list-projects.
-# MAGIC   Alternatively, from the repository root,
-# MAGIC   run `databricks postgres create-project lakebase-course --json '@course/11-lakebase/project-request.json'`.
-# MAGIC - Shared course workspace: use only the project assigned by the instructor/admin; do not
-# MAGIC   create one unless authorized.
-# MAGIC - If the command errors, access is denied, or Lakebase is unavailable, do not treat that as
-# MAGIC   an empty list or try to create a project. Record the limitation and continue with the UC table.
-# MAGIC
-# MAGIC For the selected project, run `databricks postgres list-branches projects/<PROJECT_ID>`.
-# MAGIC Replace the placeholder with an ID from the successful project list. Keep real names and IDs
-# MAGIC out of saved notes.
-
+# MAGIC 1. Run the cell below: it creates `<catalog>.<schema>.lakebase_source` with three synthetic rows, or checks
+# MAGIC    an existing copy. The sync is created later by hand (Step 9).
+# MAGIC 2. No error and the `Verified source Unity Catalog table:` line mean exactly those three rows.
+# MAGIC 3. Note the other printed lines: destination Unity Catalog table, Lakebase Postgres database, Postgres
+# MAGIC    table, sync mode and key. Enter these names in the UI steps.
+# MAGIC 4. A `ValueError` means the table holds different rows or another schema: use a personal lab schema without
+# MAGIC    that table.
 
 # COMMAND ----------
 # DBTITLE 1,Exercise 2 — create the UC table a synced table would copy
@@ -162,6 +147,7 @@ SELECT * FROM VALUES
   (3, 'power_user', 0.88, DATE '2026-11-22')
 AS t(user_id, segment, engagement_score, last_seen_date)
 """
+# Creates the source table only when it does not exist yet; nothing is created in Lakebase here.
 spark.sql(f"""
 CREATE TABLE IF NOT EXISTS {source_table}
 USING DELTA
@@ -169,6 +155,7 @@ COMMENT 'SYNTHETIC DEMO DATA. Example UC source for a Lakebase snapshot.'
 AS {fixture}
 """)
 
+# Compares the stored table with the fixture: same schema and exactly the three rows, or the cell stops.
 expected = spark.sql(fixture)
 source = spark.table(source_table)
 expected_rows = expected.orderBy("user_id").collect()
@@ -180,6 +167,7 @@ if (
         f"{source_table} already contains different data or has a different schema. "
         "Use a personal lab schema without that table before creating a sync."
     )
+# The names to enter in the synced-table dialog and to record.
 print(f"Verified source Unity Catalog table: {catalog}.{schema}.lakebase_source")
 print(f"Destination Unity Catalog table: {destination_catalog}.{destination_schema}.{destination_table}")
 print(f"Lakebase Postgres database: {lakebase_database}")
@@ -187,65 +175,111 @@ print(f"Postgres table: {destination_schema}.{destination_table}")
 print("Sync mode: On-demand → Snapshot; primary key: user_id (Unique)")
 
 # COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 8 — Inspect the source table
+# MAGIC
+# MAGIC 1. Run the cell below: `DESCRIBE TABLE` lists the columns of the source table.
+# MAGIC 2. Confirm `user_id`, `segment`, `engagement_score` and `last_seen_date`.
+# MAGIC 3. Check the key before the sync: `user_id` is unique and non-null here, one row per user. Select it as the
+# MAGIC    primary key in Step 10.
+
+# COMMAND ----------
 # DBTITLE 1,Inspect the source table (what the synced copy would reflect)
 spark.sql(f"DESCRIBE TABLE {source_table}").show(truncate=False)
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## Create and verify the synced table (only if authorized)
+# MAGIC ## Step 9 — Create the synced table: destination name
 # MAGIC
-# MAGIC 1. In Catalog Explorer, open the source Unity Catalog table printed above and choose
-# MAGIC    **Create** → **Synced table**.
-# MAGIC 2. Under **Destination → Name**, use the printed destination catalog and schema. The
-# MAGIC    `destination_table` widget defaults to `lakebase_source_synced`. Enter its current value;
-# MAGIC    this creates `<destination_catalog>.<destination_schema>.<destination_table>`.
-# MAGIC 3. Select the project listed earlier, its `production` branch (or the assigned branch), and
-# MAGIC    the database printed above. A new project uses `databricks_postgres` by default.
-# MAGIC 4. Under **Synchronization settings**, choose **On-demand** → **Advanced settings** →
-# MAGIC    **Snapshot**. Under **Pipeline settings**, choose **Create new**. Under **Schema**, verify
-# MAGIC    `user_id` as the primary key and keep **Unique** selected.
-# MAGIC 5. Review source table, destination catalog/schema/table, project, branch, database, sync mode,
-# MAGIC    and primary key. Click **Create** only when the workspace assignment authorizes the sync.
-# MAGIC    The initial snapshot starts at creation. Check **Overview** in Catalog Explorer and wait
-# MAGIC    for the initial sync to complete.
-# MAGIC 6. In the Lakebase App, select the same project, branch, and database. In SQL Editor run this
-# MAGIC    read-only query, replacing both placeholders with the chosen schema and table:
+# MAGIC Not authorized to create the sync? Record why under Deliverable.
 # MAGIC
-# MAGIC    ```sql
-# MAGIC    SELECT user_id, segment, engagement_score, last_seen_date
-# MAGIC    FROM "<destination_schema>"."<destination_table>"
-# MAGIC    ORDER BY user_id;
-# MAGIC    ```
-# MAGIC
-# MAGIC    Expect the same three rows as the source. Do not write to the synced Postgres table.
-# MAGIC
-# MAGIC ## Optional: register the database in Unity Catalog
-# MAGIC
-# MAGIC In Catalog Explorer, choose **Create a catalog**, enter a name such as `lakebase_catalog`,
-# MAGIC select **Lakebase Postgres** as the catalog type, then choose the project, branch, and database.
-# MAGIC This is separate from the synced-table destination. It requires metastore `CREATE CATALOG`;
-# MAGIC browsing and querying the read-only catalog requires serverless SQL warehouse or serverless
-# MAGIC notebook/job compute. Pro/classic compute is unsupported.
-# MAGIC
+# MAGIC 1. In Catalog Explorer, **Create** → **Synced table** on the source table `<catalog>.<schema>.lakebase_source`
+# MAGIC    opens the dialog.
+# MAGIC 2. **Destination → Name**: table = the `destination_table` widget value (`lakebase_source_synced` unless
+# MAGIC    changed); catalog and schema = the destination ones printed by the notebook. This becomes the Unity
+# MAGIC    Catalog name of the synced table.
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## Check your work
+# MAGIC ## Step 10 — Create the synced table: target, sync mode and key
 # MAGIC
-# MAGIC Check the fully qualified source and synced Unity Catalog names against the selected branch, database, and Postgres schema/table. Confirm all three `user_id` records after a completed Snapshot or record the first unavailable step.
+# MAGIC 1. **Lakebase Postgres Database**: your project (Steps 1 to 4). Branch: `production`, or the assigned branch.
+# MAGIC    Database: `databricks_postgres`, or the assigned database. The copy is the Postgres table printed by the
+# MAGIC    notebook.
+# MAGIC 2. **Synchronization settings**: pick **On-demand**. Then expand **Advanced settings** and pick **Snapshot**.
+# MAGIC 3. **Pipeline settings**: **Create new**.
+# MAGIC 4. **Schema**: primary key `user_id`, with **Unique** selected. No timeseries key.
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 11 — Create the synced table: review, create, wait
+# MAGIC
+# MAGIC 1. Before you click **Create**, compare project, branch, database, sync mode, primary key, source table,
+# MAGIC    destination catalog, schema and table with the printed names.
+# MAGIC 2. Click **Create** only when the assignment authorizes it (Step 9). The first snapshot starts at creation.
+# MAGIC 3. Catalog Explorer → the synced table → **Overview**: wait until the initial sync completes. Watch the sync
+# MAGIC    and pipeline status, and record the last completed update.
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 12 — Read the copy from Postgres
+# MAGIC
+# MAGIC Only after the initial sync completed.
+# MAGIC
+# MAGIC 1. In the **Lakebase App** (app switcher), open SQL Editor for the project, branch and database used in the
+# MAGIC    dialog.
+# MAGIC 2. Run this query read-only. For both placeholders use the schema and table of the dialog; the double quotes
+# MAGIC    around the schema name stay.
+# MAGIC
+# MAGIC ```sql
+# MAGIC SELECT user_id, segment, engagement_score, last_seen_date
+# MAGIC FROM "<destination_schema>"."<destination_table>"
+# MAGIC ORDER BY user_id;
+# MAGIC ```
+# MAGIC
+# MAGIC 3. Expect the three source rows. A matching count is not enough: compare `segment` and `engagement_score`
+# MAGIC    for each `user_id`.
+# MAGIC 4. The copy is managed: never write to it from Postgres.
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 13 — Optional: register the database in Unity Catalog
+# MAGIC
+# MAGIC 1. Catalog Explorer → **Create a catalog**.
+# MAGIC 2. Name: for example `lakebase_catalog`. Type: **Lakebase Postgres**. Then pick the project, branch and
+# MAGIC    database.
+# MAGIC 3. It is not the catalog and schema that hold the synced table.
+# MAGIC 4. It needs metastore `CREATE CATALOG`. To browse or query the read-only catalog you need serverless SQL
+# MAGIC    warehouse or serverless notebook/job compute; Pro and classic compute cannot be used.
+# MAGIC 5. Option or permission missing: write it down as a limitation.
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 14 — Write where each kind of table belongs
+# MAGIC
+# MAGIC One paragraph for a real system: which tables would you serve as synced read-only snapshots, and which would
+# MAGIC stay in Postgres as the source of truth?
+# MAGIC
+# MAGIC **Your answer:**
 
 # COMMAND ----------
 # MAGIC %md
 # MAGIC ## Deliverable
 # MAGIC
-# MAGIC Record the applicable project path and redacted project, branch, database, source table, synced
-# MAGIC Unity Catalog table, Postgres table, sync mode, and primary key—or why you skipped the sync.
-# MAGIC Keep actual IDs and workspace-specific object names in the workspace only. Add one paragraph
-# MAGIC distinguishing synced read-only snapshots from operational Postgres tables that remain the
-# MAGIC source of truth.
+# MAGIC Add a Markdown cell below and record:
+# MAGIC
+# MAGIC - Project path: reused, created or assigned project, or Lakebase unavailable.
+# MAGIC - Redacted `<project>`, `<branch>`, database, source table, synced Unity Catalog table, Postgres table, sync
+# MAGIC   mode and primary key. Sync skipped: these are the planned values; write why and the first unavailable step.
+# MAGIC   Never invent a project, branch or synced table.
+# MAGIC - Whether the initial Snapshot completed, and whether the Postgres rows matched the source by `user_id`.
+# MAGIC
+# MAGIC Saved notes: placeholders only.
 
 # COMMAND ----------
 # MAGIC %md
 # MAGIC ## Cleanup
 # MAGIC
-# MAGIC Keep the project, branch and database. After saving your evidence, remove your assignment sync only if it was created for this exercise and has no other consumers. Drop only the synthetic Unity Catalog source when it is safe to remove.
+# MAGIC Only the synthetic source table was created by this notebook. Keep the Lakebase project, branch and database.
+# MAGIC With authorization, remove only the sync you created for this assignment, after saving the evidence and
+# MAGIC checking that nothing depends on it. Drop the source table only after the labs that depend on it are done.

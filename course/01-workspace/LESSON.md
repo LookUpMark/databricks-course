@@ -37,6 +37,8 @@ Notebook cells share execution state within an interactive session. For instance
 
 A widget defines a named input. The first widget cell creates `name` with `Learner` as its default and the following cell calls `dbutils.widgets.get("name")` at execution time. Enter two different values and rerun the reader after each change. The two greetings demonstrate that the output depends on the argument and that the notebook source can stay the same between runs.
 
+`dbutils` is the notebook toolbox: `dbutils.widgets` for parameters, `dbutils.fs` for files, `dbutils.secrets` for credentials and `dbutils.notebook` for workflow helpers.
+
 Use the same input name in a Lakeflow Jobs task when this pattern is automated. A job task resolves its own configured parameters and starts with its own execution context. For meaningful inputs such as a destination schema, validate the value before starting work and report which target the run selected. In this exercise the value is merely displayed; pick a synthetic value you can safely include in evidence.
 
 Choose a notebook composition mechanism based on the contract you need.

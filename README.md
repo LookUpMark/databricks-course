@@ -87,7 +87,7 @@ If deployment fails, read the first error. Common checks are CLI version, the ac
 | [src/sample_notebook.py](src/sample_notebook.py) | First task of `sample_job`. Shows how job parameters arrive as widgets and checks the intended schema. |
 | [src/playbook/](src/playbook/README.md) | Python package built as a wheel and called by the job. The `main` entry point uses `context.py` and the `config/` YAML/Pydantic loader, previews trips via `taxis.py`, and uses `utils/` for CLI parsing and logging. |
 | [src/playbook_etl/](src/playbook_etl/README.md) | Lakeflow Spark Declarative Pipelines code. Its `transformations/` directory defines the taxi trips view and an aggregate by pickup ZIP. The sample job refreshes this pipeline. |
-| [tests/](tests/README.md) | Developer tests for the Python package. `unit/` and `e2e/` work offline. `integration/` needs Databricks Connect and live compute. |
+| [tests/](tests/README.md) | Developer tests for the Python package and the course notebooks. `unit/` and `e2e/` work offline. `integration/` needs Databricks Connect and live compute. |
 | [tasks/](tasks/README.md) | **Optional placeholder** for future task wrappers. The current course and bundle use no code from this folder. |
 | [fixtures/](fixtures/README.md) | **Optional placeholder** for small synthetic test inputs. The current exercises use generated rows or Databricks sample data. |
 | [docs/](docs/README.md) | Architecture, configuration, job/pipeline walkthroughs, and guides to individual Python modules. Read these when changing or extending the bundle. |
@@ -108,4 +108,4 @@ uv run ruff format --check course src tasks tests
 uv build --wheel
 ```
 
-The notebooks use Databricks-provided globals such as `spark`, `dbutils`, and `display`, so open them in the workspace. The package and offline tests can be edited and run locally. Optional live integration tests are described in [tests/README.md](tests/README.md). The examples use Databricks notebook-source `.py` files. When changing a lab, update both notebook versions and the lesson together, and keep actual workspace IDs, output and credentials out of the repository.
+The notebooks use Databricks-provided globals such as `spark`, `dbutils`, and `display`, so open them in the workspace. The package and offline tests can be edited and run locally. Optional live integration tests are described in [tests/README.md](tests/README.md). The examples use Databricks notebook-source `.py` files. When changing a lab, update both notebook versions and the lesson together, and keep actual workspace IDs, output and credentials out of the repository. Theory lives in each topic's `LESSON.md`; notebooks carry only short step cells (what to run or click, what to record) and commented code, never copied lesson paragraphs, which `tests/unit/test_course_notebooks.py` enforces.

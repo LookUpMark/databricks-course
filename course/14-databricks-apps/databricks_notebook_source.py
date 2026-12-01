@@ -1,125 +1,39 @@
 # Databricks notebook source
 # Assignment 14 - Databricks Apps (managed web apps in the workspace).
-# Lists apps read-only through the authenticated Databricks SDK and documents
-# an illustrative DAB resource snippet. This notebook deploys nothing.
+# Lists apps read-only through the authenticated Databricks SDK and inspects them
+# in the Databricks Apps UI. This notebook deploys nothing.
 
 # COMMAND ----------
 # MAGIC %md
 # MAGIC # Assignment 14 — Databricks Apps
 # MAGIC
-# MAGIC **Goal**: understand the serving layer of the stack and inspect live apps.
+# MAGIC List the apps visible to your identity with the Databricks SDK, check one of them in the UI and write the short report listed under Deliverable.
 # MAGIC
-# MAGIC Databricks Apps are managed app hosting in a workspace. Review the actual app details,
-# MAGIC identity, permissions, and data access; do not assume access is inherited from Unity Catalog.
+# MAGIC Theory, prerequisites and detailed guidance: `LESSON.md`.
 # MAGIC
-# MAGIC ### App lifecycle and access are separate
-# MAGIC
-# MAGIC An app includes code, a launch manifest, approved workspace resources, managed compute,
-# MAGIC and authorization. The launch manifest configures the app process. App configuration binds
-# MAGIC workspace resources and grants access to the app service principal. This notebook does not deploy.
-# MAGIC
-# MAGIC The inventory shows both compute state and app state. An app can be stopped or crashed
-# MAGIC even though its configuration remains. A running app consumes compute. In-memory values
-# MAGIC and local temporary files do not survive a restart; persistent state needs a governed
-# MAGIC store such as a table, Volume, or Lakebase database.
-# MAGIC
-# MAGIC CAN USE/CAN MANAGE govern who can use or manage the app. The app service principal and
-# MAGIC signed-in user are separate authorization identities; either or both can be used by app
-# MAGIC code. The app's share list does not by itself grant access to its underlying data.
-# MAGIC
-# COMMAND ----------
-# MAGIC %md
-# MAGIC ## Learning goals
-# MAGIC
-# MAGIC - Explain the parts of a Databricks App and what their individual states mean.
-# MAGIC - Distinguish sharing, the app service principal, and user authorization.
-# MAGIC - Inspect existing apps and design a deployment for an appropriate product pattern.
+# MAGIC Environment: the inventory cell uses the SDK's configured notebook authentication; if that is unavailable, record the limitation and use the UI in Step 2.
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## Before you start
+# MAGIC ## Step 1 — List the apps visible to your identity
 # MAGIC
-# MAGIC Run the app inventory on supported notebook compute with SDK workspace authentication. If the SDK cannot authenticate or list apps, inspect them in the Databricks Apps UI. Use the existing inventory as evidence and keep the deployment part at the design stage.
+# MAGIC Run **Exercise 1 — list apps via the REST API**: it prints how many apps are visible and one line per app, and it changes nothing.
+# MAGIC
+# MAGIC Each printed line holds four values. Write down `name`, `compute_state`, `app_state` and `url`. A missing state or URL is recorded as absent.
+# MAGIC An empty list is a valid observation, not proof that no app exists.
+# MAGIC If the cell cannot authenticate or list apps, record the limitation and take the inventory from the UI in Step 2.
 
-# COMMAND ----------
-# MAGIC %md
-# MAGIC ## 1. Follow a request through a deployed app
-# MAGIC
-# MAGIC A browser request reaches the hosted application process. The process starts using the configured command in `app.yaml` and loads its application dependencies. It can call services configured for the app, such as a SQL warehouse or a model endpoint. A resource binding gives the app an environment-specific dependency. The app can reference its key with `valueFrom` in the `env` section of `app.yaml`. The app's configuration or bundle selects the actual resource in each environment. [App resources](https://docs.databricks.com/aws/en/dev-tools/databricks-apps/resources)
-# MAGIC
-# MAGIC Opening the app requires app access. Data access is evaluated separately for the identity the code uses on a given call. For app authorization, the downstream call uses the app's service principal and its assigned grants. For user authorization, the app uses the signed-in user's delegated authority for the applicable request. Design a user-specific SQL display so it uses the intended user data scope. For a shared backend check, decide exactly what the shared app identity needs to read and avoid exposing its broader access through unrestricted requests.
-# MAGIC
-# MAGIC | Question | Where to investigate |
-# MAGIC |---|---|
-# MAGIC | Can I open the app? | App sharing and workspace access. |
-# MAGIC | Is the service running? | App state, compute state and runtime logs where available. |
-# MAGIC | Can it reach a configured warehouse or model? | Resource bindings and the identity used to call that dependency. |
-# MAGIC | Can the caller see the intended rows? | Authorization mode and effective Unity Catalog grants. |
-# MAGIC | What state survives a restart? | The external persistent store and its ownership or transaction contract. |
-
-# COMMAND ----------
-# MAGIC %md
-# MAGIC ## 2. Choose the simplest product for the request
-# MAGIC
-# MAGIC A recurring report of monthly paid revenue fits an AI/BI dashboard. It needs defined datasets, a warehouse and a published audience. An application that tracks a user's approval or preference needs an interactive workflow and durable operational state. A Lakebase database can store the workflow rows and provide transaction semantics. An agent interface needs a server and approved capability bindings, plus an evaluation set that checks tool use and grounded responses.
-# MAGIC
-# MAGIC Consider a project where users review a synthetic customer profile, save a follow-up status, and ask what the status means. The profile could come from a read-only synced table, while follow-up status belongs in a separate Postgres table owned by the app. A dashboard can summarize the aggregate. Add an agent only if the workflow needs flexible natural-language interaction and approved information sources. Identify how each kind of data should be read or changed and which product component owns it.
-# MAGIC
-# MAGIC Use the inventory to observe deployment and compute states at a point in time. An app can have a saved configuration and a stopped or failed process. An SDK list filtered by the caller is a sample of visible resources. If fields or entries are missing, compare the UI using the same workspace and an appropriately authorized identity before drawing conclusions.
-
-# COMMAND ----------
-# MAGIC %md
-# MAGIC ## 3. Design a deployment and its acceptance checks
-# MAGIC
-# MAGIC For a future deployment, choose a development workspace and write down the application source revision, dependency file, launch command, resource bindings and chosen identity for each backend. Start with one health check that does not require user data. Then define an authorized request with a known result and a restricted request that should return only allowed data. If a transaction is part of the product, confirm it persists across a restart.
-# MAGIC
-# MAGIC Review the source, create or configure the approved app resource, and deploy a known revision. Separate configuration validation from runtime checks. During deployment the app starts from its launch command, so inspect its app state and logs if it cannot start. A healthy app process can still lack a resource grant or return an incorrect query, so inspect backend calls and user-visible results separately. Record the known-good revision and configuration for rollback. [Databricks Apps deployment](https://docs.databricks.com/aws/en/dev-tools/databricks-apps/deploy)
-# MAGIC
-# MAGIC Use this plan to describe what you would verify in development. The current lab's evidence comes from existing app state, permissions and resource information visible to you. If an app is listed but its authorization details are unavailable, record the gap and describe what an authorized owner would inspect.
-
-# COMMAND ----------
-# MAGIC %md
-# MAGIC ## 4. Guided walkthrough
-# MAGIC
-# MAGIC 1. Run the SDK inventory cell and identify the visible `name`, `compute_state`, `app_state` and `url` values. Record any missing fields without assuming an app is absent.
-# MAGIC 2. Use the workspace app switcher to open **Databricks Apps**, select one visible app and compare its **Overview** state and URL with the inventory.
-# MAGIC 3. Inspect **Authorization** and **Share** where visible. Record whether you saw an app identity and which sharing permission categories appear. Keep actual IDs and users out of the deliverable.
-# MAGIC 4. Inspect the example bundle resource in the notebook. Identify the source, launch configuration and resource bindings you would specify for your app design.
-# MAGIC 5. Choose a dashboard, operational app, or agent interface for the proposed project. Record the identity it uses, the durable data dependency, and two expected outcomes for a development verification.
-
-# COMMAND ----------
-# MAGIC %md
-# MAGIC ## Lesson recap
-# MAGIC
-# MAGIC | Aspect | Detail |
-# MAGIC |---|---|
-# MAGIC | Configuration | A bundle may declare an `apps:` resource |
-# MAGIC | Compute | Managed serverless app compute; inspect `compute_status.state` and `app_status.state` |
-# MAGIC | Access | **Overview** shows app details; **Authorization** shows app identity; **Share** shows user/group access |
-# MAGIC | Observation | Read app metadata and permissions; this notebook makes no changes |
-# MAGIC
-# COMMAND ----------
-# MAGIC %md
-# MAGIC ## The bundle resource (context — do NOT deploy in this exercise)
-# MAGIC
-# MAGIC ```yaml
-# MAGIC resources:
-# MAGIC   apps:
-# MAGIC     example_app:
-# MAGIC       name: example-app
-# MAGIC       source_code_path: ../src/example_app
-# MAGIC ```
-# MAGIC
-# MAGIC This YAML is illustrative only. It does not mean an app exists or is deployed.
-# MAGIC
 # COMMAND ----------
 # DBTITLE 1,Exercise 1 — list apps via the REST API
 from databricks.sdk import WorkspaceClient
 
+# Authenticates through the SDK's configured notebook authentication.
 client = WorkspaceClient()
+# Lists only the apps visible to this identity; the call is read-only.
 apps = list(client.apps.list())
 print(f"{len(apps)} app(s) visible to this identity")
 for app in apps:
+    # The two states sit in nested status objects; getattr yields None for a missing field instead of raising.
     compute_status = getattr(app, "compute_status", None)
     app_status = getattr(app, "app_status", None)
     print(
@@ -134,26 +48,72 @@ for app in apps:
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## Check your work
+# MAGIC ## Step 2 — Compare the inventory with the Databricks Apps UI
 # MAGIC
-# MAGIC Observe the difference between compute state and app state. Explain which permission opens the app and which identity accesses its data. Record absent fields or an empty visible inventory with the context of your observation.
+# MAGIC Look only from here on: do not start, stop, deploy or delete any app.
+# MAGIC
+# MAGIC 1. Open the workspace app switcher. Choose **Databricks Apps**.
+# MAGIC 2. Check that the UI list matches the notebook inventory; note any app that appears in only one of them.
+# MAGIC 3. Open the **Overview** page of one app: write down the URL and the status it displays, if any.
+# MAGIC
+# MAGIC Real app names and URLs stay in the workspace: in saved notes use a placeholder name and `<app-url>`.
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 3 — Inspect the app identity and the access list
+# MAGIC
+# MAGIC Stay on the same app and keep reading only.
+# MAGIC
+# MAGIC 1. Open **Authorization** and note whether the app's service principal (its identity) is shown.
+# MAGIC 2. Open **Share**: note which of `CAN USE` and `CAN MANAGE` the current access list holds.
+# MAGIC 3. Do not add, remove or change any sharing entry.
+# MAGIC 4. Authorization details not shown? Write down that gap and what an owner with access would check.
+# MAGIC
+# MAGIC Write down permission categories only. Leave out user names, group names and IDs.
+# MAGIC
+# MAGIC App access versus data access: LESSON.md, section "What an app consists of".
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 4 — Read the bundle summary (optional)
+# MAGIC
+# MAGIC Only if you are working from the course repo, you may run this read-only command; it changes nothing:
+# MAGIC
+# MAGIC ```bash
+# MAGIC databricks bundle summary --target dev
+# MAGIC ```
+# MAGIC
+# MAGIC Do not deploy for this assignment. The `apps:` sample in the solution is illustrative and does not show that an app exists.
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 5 — Write the report
+# MAGIC
+# MAGIC Add a Markdown cell below this one with:
+# MAGIC
+# MAGIC - The inventory, redacted: per app, a placeholder name, `<app-url>` and both states; for the app inspected
+# MAGIC   in Steps 2 and 3, its permission categories; or one line saying that no app was visible.
+# MAGIC - One paragraph on the pattern that fits the project best, and why. Candidates:
+# MAGIC   - analytics dashboard over Unity Catalog
+# MAGIC   - operational app backed by Lakebase
+# MAGIC   - agent interface powered by Agent Bricks
+# MAGIC
+# MAGIC How to choose: LESSON.md, section "Choose the simplest product for the request".
+# MAGIC
+# MAGIC **Your answer:**
 
 # COMMAND ----------
 # MAGIC %md
 # MAGIC ## Deliverable
 # MAGIC
-# MAGIC In the app switcher, open **Databricks Apps**. Open each app's **Overview** page for
-# MAGIC status/URL, **Authorization** for the app identity, and **Share** to inspect existing
-# MAGIC `CAN USE`/`CAN MANAGE` permissions. Do not change sharing.
-# MAGIC Then a markdown cell:
+# MAGIC - The redacted inventory: per visible app, `<app-url>`, `compute_state` and `app_state`; for the app
+# MAGIC   inspected in Steps 2 and 3, the permission categories seen; or the note that no app was visible.
+# MAGIC - One paragraph choosing the app pattern for the project and saying why.
 # MAGIC
-# MAGIC 1. Redacted `<app-url>` reference(s) + permission categories (no user or group names).
-# MAGIC 2. In one paragraph, choose a pattern for the project and explain why. Consider an
-# MAGIC    analytics dashboard over curated Unity Catalog data, an operational app backed by
-# MAGIC    Lakebase, or an agent interface powered by Agent Bricks.
+# MAGIC No user or group names, no IDs, no real URLs.
 
 # COMMAND ----------
 # MAGIC %md
 # MAGIC ## Cleanup
 # MAGIC
-# MAGIC Keep redacted notes from the inspection. This exercise creates no workspace resources to remove.
+# MAGIC Nothing to remove: the inspection creates no resources. Keep your redacted notes.

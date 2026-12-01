@@ -12,6 +12,8 @@ Worked example: [solution notebook](solution.py).
 
 Open the [companion notebook](databricks_notebook_source.py), but run the Databricks CLI commands in a local Bash terminal, not a notebook `%sh` cell, so the CLI uses your local authentication profile. Work from the repository root. Install the supported Databricks CLI and authenticate to the intended workspace with `databricks auth login --host 'https://<workspace-url>' --profile course` if the profile is not configured. Make `course` the CLI default with `databricks auth switch --profile course`, then check it with `databricks auth profiles` and `databricks auth describe --profile course`.
 
+The walkthrough also filters JSON output with `jq`, so install `jq` as well.
+
 For bundle commands, use the `.env` values configured in [topic 09](../09-lakeflow-jobs/LESSON.md). In Bash, load them with `set -a; source .env; set +a`. Replace each angle-bracket item with a value from your workspace for command execution. Redact hosts, paths, names, IDs, and URLs before saving command output in a notebook; never paste tokens or unmasked authentication output.
 
 ## 1. Confirm workspace context before interpreting output
@@ -28,6 +30,13 @@ Local workspace export writes files to the machine running the command. Choose a
 | `bundle run` | Bundle resource key and target | URL or ID for a concrete development run. |
 | `fs ls` | Fully qualified Volume path | Expected `hello.txt` entry. |
 
+Other command families of the CLI, with their typical use:
+
+| Command family | Typical use |
+|---|---|
+| `bundle validate`, `deploy`, `run` and `destroy` | Infrastructure as code loop for this repository |
+| `lakeview list` / `lakeview get` | AI/BI Dashboards |
+
 ## 2. Trace a run from its definition to its outcome
 
 The bundle key `sample_job` selects the job within the local bundle. The CLI's job list exposes its deployed display name and job ID. Running the job produces a separate run ID. Use the ID returned by your invocation when you want to inspect that specific run. If you use the latest listed run, compare the ID and start time because another run may have started since your own.
@@ -41,6 +50,8 @@ A run's lifecycle tells you whether it is pending, active or finished. The resul
 A repository check such as `databricks bundle validate --target dev` detects some invalid targets and configuration assumptions before deployment. Pass required variables from the pipeline environment and use an approved workload identity for automation. Include the CLI version in the run log so someone can reproduce the command locally. Validation provides evidence about configuration resolution. A deployed job run and task checks provide different evidence about execution and data access.
 
 Decide which phase is allowed to create or update resources. For a smoke test, choose a development job and verify its run status and one expected output under the intended run identity. Put production target selection and trigger configuration in the release plan. Keep log fields small and remove workspace identifiers before copying evidence into the exercise notebook.
+
+When a CI/CD pipeline or a script runs the CLI, check the exit code of each command.
 
 ## 4. Guided walkthrough
 
@@ -68,7 +79,7 @@ Decide which phase is allowed to create or update resources. For a smoke test, c
    ```bash
    databricks bundle run --target dev sample_job
    ```
-   Use the run ID from the output for the following commands; write `<run-id>` in saved notes.
+   Note the run ID that the output shows, and write `<run-id>` in saved notes; the next two items take their `job_id` and `run_id` from their own list commands.
 
 5. Find the deployed development job by its exact display name and inspect its ID:
    ```bash
@@ -89,9 +100,9 @@ Decide which phase is allowed to create or update resources. For a smoke test, c
    The command lists runs in descending start-time order, so the first item is the latest run. Use its `run_id` to inspect the run details; redact it in saved notes:
    ```bash
    RUN_ID='<run-id from the first result>'
-   databricks jobs get-run "$RUN_ID" -o json | jq '{run_id, start_time, status}'
+   databricks jobs get-run "$RUN_ID" -o json | jq '{run_id, start_time, status, state}'
    ```
-   Record `status.life_cycle_state` and, for a completed run, `status.result_state`. The API marks the older `state` field as deprecated. See the [jobs CLI reference](https://docs.databricks.com/aws/en/dev-tools/cli/reference/jobs-commands) and [Jobs API run fields](https://docs.databricks.com/api/jobs/v2/run).
+   The run details carry both values in the `state` object: `state.life_cycle_state` is always present, and `state.result_state` appears once the run has reached a terminal state. The API marks that `state` object as deprecated in favor of `status`, whose `state` value reports a single coarser state. See the [jobs CLI reference](https://docs.databricks.com/aws/en/dev-tools/cli/reference/jobs-commands) and [Jobs API run fields](https://docs.databricks.com/api/jobs/v2/run).
 
 7. List the [topic 02 volume](../02-unity-catalog/LESSON.md) using the catalog and schema from `.env`:
    ```bash

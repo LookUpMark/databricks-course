@@ -59,6 +59,8 @@ If search returns no candidates, confirm the training cell completed and the cur
 
 Tracking keeps provenance about training. Registration creates a governed model version under a three-part Unity Catalog name such as `<catalog>.<schema>.playbook_classifier`. Assign ownership and an approval rule before promoting an alias. An alias like `champion` can move after review. Keep a fixed version in audit evidence if you need to reconstruct an earlier decision.
 
+A consumer can load a model version by its number or through an alias, written after an `@` at the end of the model URI, for example `models:/<catalog>.<schema>.playbook_classifier@champion`. A workload that loads through the alias receives the version it points to each time it runs, so a reassignment takes effect without a change to that workload.
+
 A serving deployment has its own lifecycle. It needs an approved artifact, access for the serving identity, a request and response schema, appropriately configured compute, and monitoring. Agree on one known input and output and confirm the deployed version before opening the endpoint to consumers. To roll back, a team needs a retained approved version and a plan to restore its serving configuration. The optional registration exercise ends at the governed version and gives you an object to describe in that deployment plan.
 
 ## 5. Guided walkthrough

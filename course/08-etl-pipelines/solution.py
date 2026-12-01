@@ -5,25 +5,38 @@
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC # Assignment 08 — ETL Pipelines
+# MAGIC # Assignment 08 — worked solution
 # MAGIC
-# MAGIC **Goal**: build a mini medallion pipeline and use Delta's core features.
+# MAGIC Set the two widgets to your scratch schema and run the cells: the pipeline code with the expected output of each, then an example deliverable and the example design answer.
 
 # COMMAND ----------
+# DBTITLE 1,Create the catalog and schema widgets
 import re
 
+# Creates the two empty text widgets that name the scratch schema of every table below.
 dbutils.widgets.text("catalog", defaultValue="")
 dbutils.widgets.text("schema", defaultValue="")
 # COMMAND ----------
+# MAGIC %md
+# MAGIC Expected output: none. An empty widget, or a `catalog` or `schema` that is not a simple identifier, raises `ValueError`.
 
+# COMMAND ----------
+# DBTITLE 1,Read and validate the widget values
+# Stops the notebook on an empty widget or on a name that is not a simple identifier, before any table is written.
 catalog = dbutils.widgets.get("catalog").strip()
 schema = dbutils.widgets.get("schema").strip()
+# A simple identifier: a letter or an underscore first, then letters, digits and underscores.
 identifier = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 if not catalog or not schema:
     raise ValueError("Set catalog and schema widgets to your pre-created writable Unity Catalog schema.")
 if not identifier.fullmatch(catalog) or not identifier.fullmatch(schema):
     raise ValueError("catalog and schema must be simple Unity Catalog identifiers (letters, digits, underscores).")
+# The quoted namespace that prefixes every table name below.
 scratch = f"`{catalog}`.`{schema}`"
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC Expected output on a clean first run: `Bronze rows: 4`, then four rows that each keep their original JSON string in `raw`.
 
 # COMMAND ----------
 # DBTITLE 1,Exercise 1 — bronze: raw data as it lands
@@ -32,6 +45,7 @@ import json
 from pyspark.sql import Window
 from pyspark.sql import functions as F
 
+# Four synthetic events; e4 has no customer id and carries a malformed amount and timestamp.
 raw_records = [
     {"event_id": "e1", "id": "c1", "name": "  Alice ", "amount": "100.5", "ts": "2026-01-01T10:00:00"},
     {"event_id": "e2", "id": "c2", "name": "Bob", "amount": "200.0", "ts": "2026-01-02T11:00:00"},
@@ -41,9 +55,11 @@ raw_records = [
 bronze_path = f"{scratch}.bronze_events"
 source = spark.createDataFrame([(json.dumps(row),) for row in raw_records], "raw STRING")
 spark.sql(f"CREATE TABLE IF NOT EXISTS {bronze_path} (raw STRING) USING DELTA")
+# Saves the newest table version now, before the merge; the time-travel cell reads it back.
 bronze_version = spark.sql(f"DESCRIBE HISTORY {bronze_path}").collect()[0]["version"]
 # Extract the event ID for matching while keeping the original JSON string.
 source.createOrReplaceTempView("incoming_events")
+# MERGE keyed on event_id: inserts an event that is not stored yet, and leaves the stored rows unchanged.
 spark.sql(f"""
 MERGE INTO {bronze_path} AS target
 USING incoming_events AS source
@@ -54,29 +70,44 @@ print(f"Bronze rows: {spark.table(bronze_path).count()}")
 spark.table(bronze_path).show(truncate=False)
 
 # COMMAND ----------
+# MAGIC %md
+# MAGIC Expected output: `Silver rows: 2`, one row per customer: `e3` for `c1` with 110.0, and `e2` for `c2` with 200.0.
+
+# COMMAND ----------
 # DBTITLE 1,Exercise 2 — silver: clean, dedupe, type
 silver = (
     spark.table(bronze_path)
+    # Parses the JSON string into its five fields, all as strings.
     .select(F.from_json("raw", "event_id STRING, id STRING, name STRING, amount STRING, ts STRING").alias("j"))
     .select("j.*")
+    # Casts amount and ts: try_cast gives NULL, not an error, for a value that does not convert.
     .withColumn("amount", F.expr("try_cast(amount AS DOUBLE)"))
     .withColumn("ts", F.expr("try_cast(ts AS TIMESTAMP)"))
+    # Drops the invalid rows: a missing customer id, or an amount or a timestamp that stayed NULL.
     .filter(F.col("id").isNotNull() & F.col("amount").isNotNull())
     .withColumn("name", F.trim("name"))
     .filter(F.col("ts").isNotNull())
+    # Numbers the valid rows of each id, latest event first; on an equal ts the highest event_id comes first.
     .withColumn(
         "rank", F.row_number().over(Window.partitionBy("id").orderBy(F.col("ts").desc(), F.col("event_id").desc()))
     )
+    # Keeps number 1, the latest valid event of each customer, and drops the helper column.
     .filter(F.col("rank") == 1)
     .drop("rank")
 )
 silver_df = silver  # keep for the MERGE below
+# Overwrites silver from the whole bronze table on each run, with no merge.
 silver_df.write.format("delta").mode("overwrite").saveAsTable(f"{scratch}.silver_events")
 print(f"Silver rows: {silver_df.count()}")
 spark.table(f"{scratch}.silver_events").show(truncate=False)
 
 # COMMAND ----------
+# MAGIC %md
+# MAGIC Expected output: `Gold rows: 2`, with `c1 = 110.0` and `c2 = 200.0`.
+
+# COMMAND ----------
 # DBTITLE 1,Exercise 3 — gold: MERGE into aggregate
+# One row per customer id: the sum of the current silver amounts, named total_amount.
 totals = silver_df.groupBy("id").agg(F.sum("amount").alias("total_amount"))
 gold = f"{scratch}.gold_customer_totals"
 spark.sql(f"""
@@ -85,6 +116,7 @@ USING DELTA
 """)
 
 totals.createOrReplaceTempView("totals")
+# MERGE keyed on the customer id: updates the total of a customer already in gold, inserts the others.
 spark.sql(f"""
 MERGE INTO {gold} g USING totals t ON g.id = t.id
 WHEN MATCHED THEN UPDATE SET g.total_amount = t.total_amount
@@ -94,7 +126,12 @@ print(f"Gold rows: {spark.table(gold).count()}")
 spark.table(gold).show(truncate=False)
 
 # COMMAND ----------
+# MAGIC %md
+# MAGIC Expected output on a clean first run: `Bronze version captured before this run's merge: <saved-version>`, then `Bronze rows before this run: 0` and `Bronze rows after this run: 4`. On a second run over the same events, both counts read 4.
+
+# COMMAND ----------
 # DBTITLE 1,Exercise 4 — time travel
+# Reads the bronze version saved before the merge of this run, and counts its rows against the current table.
 print(f"Bronze version captured before this run's merge: {bronze_version}")
 previous_bronze = spark.sql(f"SELECT * FROM {bronze_path} VERSION AS OF {bronze_version}")
 print(f"Bronze rows before this run: {previous_bronze.count()}")
@@ -103,24 +140,26 @@ previous_bronze.show(truncate=False)
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## Exercise 5 (documented) — production bronze with Auto Loader
+# MAGIC ## Example deliverable
 # MAGIC
-# MAGIC Replace the simulated ingestion with `spark.readStream.format("cloudFiles")`,
-# MAGIC schema inference/evolution, and a **checkpoint location** per stream
-# MAGIC (e.g. `/Volumes/{catalog}/{schema}/playbook_files/autoloader/checkpoints/bronze_events`). This is architecture design only; do not configure or run Auto Loader in this lab.
-# MAGIC A checkpoint stores offsets and state for recovery; it does not by itself guarantee end-to-end exactly-once behavior. Use the existing topic 02 `/Volumes/{catalog}/{schema}/playbook_files` Volume; the pipeline identity needs `READ VOLUME` and `WRITE VOLUME`. Keep `cloudFiles.schemaLocation` and `checkpointLocation` in separate durable paths unique to the stream, for example `/Volumes/{catalog}/{schema}/playbook_files/autoloader/schemas/bronze_events` and `/Volumes/{catalog}/{schema}/playbook_files/autoloader/checkpoints/bronze_events`. Configure source and sink idempotently, and do not delete the checkpoint to "reset" a stream without understanding replay effects.
+# MAGIC Illustrative only: take the counts from your own run, and keep the placeholders.
 # MAGIC
-# MAGIC ## Deliverable
-# MAGIC
-# MAGIC Add a markdown cell: the three logical table names, synthetic row counts, and where the
-# MAGIC checkpoint would live. Keep `<catalog>` and `<schema>` placeholders.
+# MAGIC - `bronze_events`: 4 rows, the raw JSON string of each event.
+# MAGIC - `silver_events`: 2 rows, the latest valid event of each customer.
+# MAGIC - `gold_customer_totals`: 2 rows, one total per customer (`c1 = 110.0`, `c2 = 200.0`).
+# MAGIC - Auto Loader checkpoint: `checkpointLocation` at `/Volumes/<catalog>/<schema>/playbook_files/autoloader/checkpoints/bronze_events`, a durable path for this stream alone.
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## Worked deliverable (example)
+# MAGIC ## Example answer to the written step
 # MAGIC
-# MAGIC The notebook prints live row counts for `<catalog>.<schema>.bronze_events`, `silver_events`, and `gold_customer_totals`; use those values from your run. The deterministic source event IDs and MERGE make reruns idempotent: expected counts are 4 bronze raw events, 2 valid unique customers in silver, and 2 customer totals in gold.
+# MAGIC - `schemaLocation`: `/Volumes/<catalog>/<schema>/playbook_files/autoloader/schemas/bronze_events`
+# MAGIC - `checkpointLocation`: `/Volumes/<catalog>/<schema>/playbook_files/autoloader/checkpoints/bronze_events`
+# MAGIC - Privileges of the pipeline identity on the `playbook_files` Volume: `READ VOLUME`, `WRITE VOLUME`.
+# MAGIC - Design only: Auto Loader is neither configured nor run in this lab.
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Cleanup
 # MAGIC
-# MAGIC On the first run, the captured bronze version has zero rows and the current table has four. On a rerun, both have four because the merge only inserts new event IDs. Capture the Delta version before modifying a table, then query `VERSION AS OF` that recorded version; `DESCRIBE HISTORY` after a write returns the new latest version and is not a before/after comparison. Architecture design only: use the existing topic 02 `/Volumes/{catalog}/{schema}/playbook_files` Volume and grant the pipeline identity `READ VOLUME` and `WRITE VOLUME`. Persist `cloudFiles.schemaLocation` and `checkpointLocation` in separate durable subpaths, unique to the stream (for example `.../autoloader/schemas/bronze_events` and `.../autoloader/checkpoints/bronze_events`). Checkpoints retain source offsets/state and support recovery; exactly-once outcome depends on the source/sink and idempotent writes. Do not configure or run Auto Loader in this lab.
-# MAGIC
-# MAGIC Cleanup: remove only these three assignment tables if you own them and have saved any desired history; dropping a table also removes its accessible history.
+# MAGIC Remove only the three assignment tables, if you own them and have saved the history you need: a dropped table loses its Delta history.

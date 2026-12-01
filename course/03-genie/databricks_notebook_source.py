@@ -3,105 +3,59 @@
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC # Assignment 03 — Genie
+# MAGIC # Assignment 03 — Genie Agents
 # MAGIC
-# MAGIC Enter your assigned catalog and personal scratch schema. Genie Agent setup
-# MAGIC is a UI exercise; the notebook creates the synthetic data source only.
+# MAGIC Create the synthetic `orders` table from this notebook, then configure a Genie Agent on it in the workspace UI and review the SQL behind three questions.
+# MAGIC
+# MAGIC Theory, prerequisites and detailed guidance: `LESSON.md`.
+# MAGIC
+# MAGIC Required: a personal scratch schema you can create tables in, and access to Genie Agents and to a SQL warehouse you can use.
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## Learning goals
+# MAGIC ## Step 1 — Set the catalog and schema widgets
 # MAGIC
-# MAGIC - Configure Genie over the topic's synthetic table and express paid revenue as a testable business rule.
-# MAGIC - Choose useful sources, descriptions, instructions and examples.
-# MAGIC - Validate generated SQL against independently calculated answers.
+# MAGIC 1. Run **Create the catalog and schema widgets**, then type your catalog into `catalog` and your personal scratch schema into `schema`.
+# MAGIC 2. Run **Validate the widgets and build the schema name**: it stops with a `ValueError` when a widget is empty or is not a simple SQL identifier.
+# MAGIC
+# MAGIC The table of the next step is written into `<catalog>.<schema>`.
 
 # COMMAND ----------
-# MAGIC %md
-# MAGIC ## Before you start
-# MAGIC
-# MAGIC Use your scratch catalog and schema, an approved SQL warehouse and access to Genie Agents. Run the setup and revenue reference cells before working in the UI. The notebook creates `<catalog>.<schema>.orders`.
-
-# COMMAND ----------
-# MAGIC %md
-# MAGIC ## 1. Define the metric before asking the question
-# MAGIC
-# MAGIC The synthetic table has one row per order. `order_id` identifies it, `order_date` determines its month, `amount` is denominated in EUR, and `status` distinguishes paid, pending and refund rows. Paid revenue sums `amount` only for `status = 'paid'`. Monthly paid revenue groups those rows by month of order date and sorts the result chronologically.
-# MAGIC
-# MAGIC Attach the meaning of individual columns to table metadata. Put rules that apply across questions in the agent instructions and show the intended query shape under **Examples**. These sources complement one another. The example uses an ordinary read-only query, while trusted assets are curated parameterized examples or functions where supported. Inspect the generated SQL whichever evidence the agent used.
-# MAGIC
-# MAGIC A grouped query only emits months with qualifying rows. The seed data produces January, February and April 2026. If a business user wants every month including months with zero paid revenue, that is another query contract and requires a month calendar or equivalent series and an explicit fill rule. Compare answers against the contract you chose.
-
-# COMMAND ----------
-# MAGIC %md
-# MAGIC ## 2. Build and reuse a small reference set
-# MAGIC
-# MAGIC Check the source, predicate, grain and calculation before judging the answer prose. Different queries can reach the same aggregate by accident. The three exercise cases use different combinations of grouping and filters.
-# MAGIC
-# MAGIC | Prompt | Expected result for the seed data | Query evidence |
-# MAGIC |---|---|---|
-# MAGIC | Total paid revenue | EUR 470 | Sum over paid rows without monthly grouping. |
-# MAGIC | Paid revenue by month | January EUR 100, February EUR 250, April EUR 120 | Paid predicate plus order month as the grouping key. |
-# MAGIC | Count pending orders | One | Pending predicate and an order count. |
-# MAGIC | Revenue by country | No country dimension in the source | An explicit limitation or a clarifying question. |
-# MAGIC
-# MAGIC Use the last case as an extension to see how Genie handles a question beyond its data. Record a weak answer and identify whether the issue is the source, the vocabulary, the query, or the presentation. Change one instruction or example, ask the original question again, and rerun a neighboring question such as the pending count. Keeping the input and reference result fixed lets you attribute observed differences more carefully.
-# MAGIC
-# MAGIC Check access independently of quality. The warehouse executes SQL. Unity Catalog evaluates the querying identity and can apply row filters and column masks. If users have different data scope, agree on the business rule and validate an expected result for each appropriate viewer scope.
-
-# COMMAND ----------
-# MAGIC %md
-# MAGIC ## 3. Prepare the agent for another consumer
-# MAGIC
-# MAGIC Topic 04 calls the Genie Agent from code. Keep the agent ID in your workspace and capture the reference question that demonstrates its expected behavior. The caller should review the answer and SQL attachments if they are available. An application can surface the evidence with the answer so the same semantics check remains possible outside the UI.
-# MAGIC
-# MAGIC To recreate this configuration in another workspace, resolve the equivalent catalog, schema, table and warehouse. Update the example's fully qualified table name and confirm that local statuses and units still match the instructions. Repeat the reference set after editing business definitions, switching the source, or changing the execution context. For a shared agent keep an accountable owner of the revenue definition and example queries.
-
-# COMMAND ----------
-# MAGIC %md
-# MAGIC ## 4. Guided walkthrough
-# MAGIC
-# MAGIC 1. Fill `catalog` and `schema`, run the table creation and check the reference query. The only source for this exercise is `<catalog>.<schema>.orders`.
-# MAGIC 2. In **Genie Agents → New**, select that table and create the agent. Review context suggestions and verify the configured warehouse.
-# MAGIC 3. In **Configure**, define paid revenue and month grouping. Under **Examples**, add the reference `SELECT` with your actual catalog and schema.
-# MAGIC 4. Ask the three reference questions and inspect each SQL result. Compare the filters, grouping and totals with the table above.
-# MAGIC 5. Refine one instruction and repeat a question. Keep the agent ID in your workspace for Assignment 04.
-
-# COMMAND ----------
-# MAGIC %md
-# MAGIC ## The context and answer mode both matter
-# MAGIC
-# MAGIC A Genie Agent uses the selected Unity Catalog assets, metadata, instructions, example SQL,
-# MAGIC and trusted assets where available. These are different kinds of context: an example query
-# MAGIC shows a query pattern; a trusted asset is a curated reusable query or function. A comment on
-# MAGIC a scratch table is helpful, but does not certify the table or prove how an answer was produced.
-# MAGIC
-# MAGIC For this exercise's structured revenue question, use Chat mode when available: it is intended
-# MAGIC for a question answerable with one SQL query. Standard Agent mode supports more complex,
-# MAGIC multi-step investigation; Flash is optimized for faster simple questions. Inspect the SQL and
-# MAGIC compare the result with the notebook reference instead of relying on the mode label.
-# MAGIC
-# MAGIC The configured warehouse provides compute. Data access is still evaluated for each user
-# MAGIC through Unity Catalog, including row filters and column masks on the source tables.
-
-# COMMAND ----------
+# DBTITLE 1,Create the catalog and schema widgets
 import re
 
+# Creates two text widgets with an empty default: the catalog and the personal scratch schema.
 dbutils.widgets.text("catalog", "")
 dbutils.widgets.text("schema", "")
 # COMMAND ----------
-
+# DBTITLE 1,Validate the widgets and build the schema name
+# Reads and trims both widget values on every run.
 catalog = dbutils.widgets.get("catalog").strip()
 schema = dbutils.widgets.get("schema").strip()
+# Stops before anything is written when a widget is empty or is not a simple SQL identifier.
 identifier = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 if not catalog or not schema:
     raise ValueError("Set both catalog and personal scratch schema widgets before writing.")
 if not identifier.fullmatch(catalog) or not identifier.fullmatch(schema):
     raise ValueError("Catalog and schema must be simple SQL identifiers.")
+# The quoted schema prefix that every table name below starts with.
 fq_schema = f"`{catalog}`.`{schema}`"
 
 # COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 2 — Create the synthetic `orders` table and check its comments
+# MAGIC
+# MAGIC 1. Run **Create the synthetic orders table**: it writes five synthetic orders to `<catalog>.<schema>.orders`, adds the table and column comments, then prints them with `DESCRIBE TABLE`.
+# MAGIC 2. Check the printed comments: each one should explain its table or column, and the `status` comment must say that only paid orders are revenue.
+# MAGIC
+# MAGIC The cell replaces any existing table named `orders` in that schema. Run it only in your own personal scratch schema, never in a shared one.
+
+# COMMAND ----------
+# DBTITLE 1,Create the synthetic orders table
+# The fully qualified name of the assignment's only table.
 orders = f"{fq_schema}.`orders`"
+# Replaces any table of that name with five synthetic orders: three paid, one refund and one pending.
+# Run this cell only in your personal scratch schema.
 spark.sql(f"""
 CREATE OR REPLACE TABLE {orders} AS
 SELECT * FROM VALUES
@@ -112,6 +66,7 @@ SELECT * FROM VALUES
   (5, 300.0, 'pending', DATE'2026-05-11')
 AS t(order_id, amount, status, order_date)
 """)
+# Adds the comments that give the table and each column their business meaning.
 spark.sql(f"COMMENT ON TABLE {orders} IS 'SYNTHETIC e-commerce orders. Revenue is sum(amount) where status is paid.'")
 spark.sql(f"ALTER TABLE {orders} ALTER COLUMN order_id COMMENT 'Synthetic order identifier.'")
 spark.sql(f"ALTER TABLE {orders} ALTER COLUMN amount COMMENT 'Synthetic order amount in EUR.'")
@@ -119,10 +74,22 @@ spark.sql(
     f"ALTER TABLE {orders} ALTER COLUMN status COMMENT 'Synthetic status: paid, pending, or refund. Only paid counts as revenue.'"
 )
 spark.sql(f"ALTER TABLE {orders} ALTER COLUMN order_date COMMENT 'Synthetic order date.'")
+# Prints the table with its comments; `truncate=False` keeps long lines whole.
 spark.sql(f"DESCRIBE TABLE {orders}").show(truncate=False)
 
 # COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 3 — Run the sanity query and note the reference result
+# MAGIC
+# MAGIC Run **Expected answer for monthly paid revenue** and keep its output: every Genie answer is compared with it.
+# MAGIC
+# MAGIC Expected rows: `2026-01` EUR 100, `2026-02` EUR 250 and `2026-04` EUR 120. The March refund and the May pending order give no row.
+# MAGIC
+# MAGIC Why only three months appear: LESSON.md, section "Define the metric before asking the question".
+
+# COMMAND ----------
 # DBTITLE 1,Expected answer for monthly paid revenue
+# The reference result for the agent: paid revenue per month of order date, in chronological order.
 spark.sql(f"""
 SELECT date_format(order_date, 'yyyy-MM') AS month, sum(amount) AS revenue_eur
 FROM {orders}
@@ -133,39 +100,88 @@ ORDER BY month
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ### SQL example for the Genie Agent
+# MAGIC ## Step 4 — Create the Genie Agent
 # MAGIC
-# MAGIC In **Configure → Examples**, use this query after replacing `YOUR_CATALOG` and `YOUR_SCHEMA`
-# MAGIC with the two widget values. Keep the identifier quotes.
+# MAGIC This step and the next three are done in the workspace UI, not in the notebook.
 # MAGIC
-# MAGIC ~~~sql
-# MAGIC SELECT date_format(order_date, 'yyyy-MM') AS month, SUM(amount) AS revenue_eur
+# MAGIC 1. Open **Genie Agents → New** from the workspace sidebar.
+# MAGIC 2. Take only the `orders` table of your lab schema as the source. Then click **Create**.
+# MAGIC 3. Read the context suggestions that Genie Code offers, and only then decide what to accept.
+# MAGIC 4. The data sources of the agent can be edited later: **Configure → Data**.
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 5 — Add two instructions and one SQL example
+# MAGIC
+# MAGIC 1. Open **Configure** and add two short instructions. One is the revenue definition: only orders with `status = 'paid'` count, and `amount` is in EUR.
+# MAGIC 2. Under **Examples**, add the query below as a SQL example, with `YOUR_CATALOG` and `YOUR_SCHEMA` replaced by your two widget values. Keep the backticks.
+# MAGIC
+# MAGIC ```sql
+# MAGIC SELECT date_format(order_date, 'yyyy-MM') AS month, sum(amount) AS revenue_eur
 # MAGIC FROM `YOUR_CATALOG`.`YOUR_SCHEMA`.orders
 # MAGIC WHERE status = 'paid'
 # MAGIC GROUP BY date_format(order_date, 'yyyy-MM')
 # MAGIC ORDER BY month
-# MAGIC ~~~
+# MAGIC ```
+# MAGIC
+# MAGIC Paste nothing else there: the `CREATE OR REPLACE TABLE` cell of this notebook is setup code and does not belong in **Examples**.
+# MAGIC
+# MAGIC Then save the agent.
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## Check your work
+# MAGIC ## Step 6 — Ask three questions and review the generated SQL
 # MAGIC
-# MAGIC Confirm that the monthly SQL excludes refund and pending orders and that the pending query still returns one. Record the change you made to context, the response you compared, and any access limitation.
+# MAGIC Ask three questions in Chat mode, for example the ones below. Each time, open the SQL that Genie generated and check it against the expected result:
+# MAGIC
+# MAGIC 1. “What is total paid revenue?” — EUR 470 in total.
+# MAGIC 2. “Show paid revenue by month” — EUR 100, 250 and 120 for 2026-01, 2026-02 and 2026-04, as in the notebook output.
+# MAGIC 3. “How many orders are pending?” — 1.
+# MAGIC
+# MAGIC For every statement, look at which table it reads, what it filters on and how it groups. For a revenue question, the SQL must contain `status = 'paid'`.
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 7 — Flag a weak answer and refine one instruction
+# MAGIC
+# MAGIC 1. Use the feedback control on one answer: the incorrect or weak one, or, when all three are fine, the least clear one. Write down the correction you would make for it.
+# MAGIC 2. Modify a single instruction or example, leaving everything else as it is. Ask the identical question again, and also run the pending count once more.
+# MAGIC
+# MAGIC Which part of the context to change: LESSON.md, section "Build and reuse a small reference set".
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 8 — Write the review in a final Markdown cell
+# MAGIC
+# MAGIC Add a Markdown cell at the end of the notebook and complete it. Write a placeholder for the agent name, never its real workspace name.
+# MAGIC
+# MAGIC - Agent name: `<genie-agent>`
+# MAGIC - Questions asked:
+# MAGIC - Generated SQL correct for each question (yes or no, and what was wrong):
+# MAGIC - Weak answer flagged, and the instruction added or refined after the review:
+# MAGIC - Access limitation met, if any:
 
 # COMMAND ----------
 # MAGIC %md
 # MAGIC ## Deliverable
 # MAGIC
-# MAGIC Follow LESSON.md to create a Genie Agent, add two instructions and an example SQL query,
-# MAGIC and review the SQL behind three questions. Record `<genie-agent>`, the questions,
-# MAGIC SQL review, and one instruction you refined. Keep the agent through topic 04
-# MAGIC and the table through topics 05, 07 and 13.
+# MAGIC Keep the notebook outputs in the workspace, and submit the final Markdown cell with:
+# MAGIC
+# MAGIC - `<genie-agent>` in place of the agent name.
+# MAGIC - The three questions.
+# MAGIC - Whether the generated SQL was correct, question by question.
+# MAGIC - One instruction added or refined after the review.
 
 # COMMAND ----------
 # MAGIC %md
 # MAGIC ## Cleanup
 # MAGIC
-# MAGIC After saving evidence, drop only the assignment table if authorized:
+# MAGIC Nothing to delete now: later topics still need both objects, since topic 04 calls the agent and topics 05, 07 and 13 read `orders`. Keep both, and note the agent ID for topic 04.
+# MAGIC
+# MAGIC When those topics are done and you no longer need the objects, delete the agent from its **⋮** menu and uncomment the cell below to drop the table. Keep your schema.
+# MAGIC
+# MAGIC Each deletion needs the ownership or the privileges for it.
 
 # COMMAND ----------
+# DBTITLE 1,Drop the orders table once later topics are done
 # spark.sql(f"DROP TABLE IF EXISTS {orders}")

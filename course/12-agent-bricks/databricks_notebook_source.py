@@ -6,104 +6,38 @@
 # MAGIC %md
 # MAGIC # Assignment 12 — Agent Bricks
 # MAGIC
-# MAGIC **Goal**: understand the code-first agent platform, select an additional governed capability,
-# MAGIC inspect the generated project, and explain how a local agent becomes a deployed service.
+# MAGIC Design one capability for an agent, then scaffold, extend, test and trace a local Agent Bricks project,
+# MAGIC deploying it only if authorized.
 # MAGIC
-# MAGIC This assignment builds on the tool-calling agent and MLflow traces from topic 05. Here you
-# MAGIC examine the production parts around the agent loop: tools and identity, state, server/runtime,
-# MAGIC quality evidence, and deployment.
+# MAGIC Theory, prerequisites and detailed guidance: `LESSON.md`.
 # MAGIC
-# MAGIC The Agent Bricks CLI is Beta. Availability, MCP services, previews, model access, and permissions
-# MAGIC depend on the workspace. Deployment is optional; the local-only path is a complete result.
-# MAGIC This notebook creates no project or workspace resources by itself.
+# MAGIC Environment: Python 3.11 or later, the current Databricks CLI and uv, a Databricks workspace profile, and
+# MAGIC permission to call an approved model.
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## 1. Product map
+# MAGIC ## Step 1 — Write the design
 # MAGIC
-# MAGIC Agent Bricks is the developer platform for custom agents written in code. The CLI scaffolds a
-# MAGIC project and wires it to supported Databricks services; Agent Runtime hosts new deployments on
-# MAGIC Databricks Apps.
+# MAGIC Decide the user task and the single capability to add before building anything.
+# MAGIC The tables to choose from: LESSON.md, section "Choose capabilities deliberately" and section
+# MAGIC "Tool identity: user or app".
 # MAGIC
-# MAGIC | Surface | Main user | Use it when |
-# MAGIC |---|---|---|
-# MAGIC | Agent Bricks CLI / Agent Runtime | Agent developer | You need a custom agent loop and a managed deployment. |
-# MAGIC | Genie Agents | Data or business team | You need a low-code agent grounded in selected tables/documents. A custom agent can call one as a tool. |
-# MAGIC | Genie One | Business user | You need a governed natural-language interface to business context. A custom agent can connect through its MCP where available. |
-# MAGIC | Databricks Apps | App developer/user | You need to host and share a UI or service. Agent Runtime uses Apps for its agent deployment. |
-# MAGIC | Omnigent | Agent developer | You need to compose multiple agents; it can act as a harness, while Agent Runtime provides hosting. |
+# MAGIC Complete each line in a Markdown cell below this one.
 # MAGIC
-# MAGIC Knowledge Assistant and Supervisor Agent are legacy builders for existing deployments. For new
-# MAGIC no-code data agents use Genie Agents; for new custom code-first agents use Agent Bricks.
-# MAGIC
-# MAGIC Official overview: https://docs.databricks.com/aws/en/agents/concepts
+# MAGIC - User task, and what is out of scope: **Your answer:**
+# MAGIC - One capability to add: **Your answer:**
+# MAGIC - Why it is required: **Your answer:**
+# MAGIC - Identity that should run it (user or app): **Your answer:**
+# MAGIC - One action or data scope it must never receive: **Your answer:**
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## 2. Draw the agent you are inspecting
+# MAGIC ## Step 2 — Scaffold a local project
 # MAGIC
-# MAGIC A model call is only one part of an agent. The framework runs the loop between the model and
-# MAGIC tools; state preserves the information needed during and between runs; the server exposes an
-# MAGIC invocation API; the runtime hosts it. Permissions determine which identity each call uses.
-# MAGIC
-# MAGIC | Layer | Inspect or decide | Your notes (use placeholders) |
-# MAGIC |---|---|---|
-# MAGIC | Use case | Which user request should this agent complete? What is out of scope? | |
-# MAGIC | Framework / loop | LangGraph, OpenAI Agents SDK, or another approved framework? | |
-# MAGIC | Model | Which workspace-approved model supports the task and tool calling? | |
-# MAGIC | Context and tools | What exact data or action is needed? What is the narrowest tool? | |
-# MAGIC | Identity | Does the tool run as the user or the app service principal? | |
-# MAGIC | State | Does it need a current run checkpoint, conversation history, or long-term memory? | |
-# MAGIC | Server / runtime | What API does the client call? Where does the server run? | |
-# MAGIC | Quality | Which traces, test cases, and scorers show that the agent works safely? | |
-# MAGIC
-# MAGIC The generated agent.toml describes managed resources and tool bindings. It does not contain the
-# MAGIC complete agent prompt or framework logic. Inspect the source code as well as the TOML.
-
-# COMMAND ----------
-# MAGIC %md
-# MAGIC ## 3. Select capabilities
-# MAGIC
-# MAGIC | Capability | What it adds | Design check |
-# MAGIC |---|---|---|
-# MAGIC | Custom Python tool | Project-owned deterministic logic or a narrow API call. | Validate arguments and allowlist the data/API targets. |
-# MAGIC | Unity Catalog function | A governed business operation with schema and grants. | UC function bindings use app identity; grant only what the function needs. |
-# MAGIC | Managed MCP | A standard interface to Databricks or approved external tools. | Confirm workspace availability, permissions, and each exposed tool. |
-# MAGIC | Genie Agent / Genie One | Natural-language access to curated business context. | Test grounding and citations/SQL where exposed; do not treat tool availability as proof of correctness. |
-# MAGIC | AI Search | Retrieval from approved unstructured data. | Check index permissions and whether retrieved passages support the answer. |
-# MAGIC | Databricks Sandbox | Isolated execution of generated code. | Use only when code execution is needed; isolation does not grant data permissions. |
-# MAGIC | Session store | History/state for a conversation across turns. | Keep only the data needed to resume the conversation. |
-# MAGIC | Memory store | Selected facts that persist across conversations. | Require a real product need; define identity, retention, and isolation. |
-# MAGIC
-# MAGIC Tool identity:
-# MAGIC
-# MAGIC - **user** means a tool call uses the signed-in person's permissions. For deployed apps, the app
-# MAGIC   must forward that user's identity; direct bearer-token calls without it fail for user-authorized
-# MAGIC   tools.
-# MAGIC - **app** means a tool uses the app service principal's grants. Treat this as a shared identity.
-# MAGIC   Review its grants and give it only the access needed for the task.
-# MAGIC
-# MAGIC State is also distinct: a runtime checkpoint recovers a run, a session stores one conversation,
-# MAGIC and memory stores information for future conversations. actor_id partitions memory, but the
-# MAGIC store is the security boundary. Set actor identity from trusted application context. Managed
-# MAGIC memory and sessions are Beta and may need an admin-enabled preview; during preview the backing
-# MAGIC Lakebase instance can incur charges.
-# MAGIC
-# MAGIC Your design choice for this exercise:
-# MAGIC
-# MAGIC - User task:
-# MAGIC - One capability to add:
-# MAGIC - Why it is required:
-# MAGIC - Identity that should run it:
-# MAGIC - One action/data scope it must never receive:
-
-# COMMAND ----------
-# MAGIC %md
-# MAGIC ## 4. Scaffold and inspect the project (local terminal)
-# MAGIC
-# MAGIC Prerequisites: Python 3.11+, the current Databricks CLI, uv, a workspace profile, and an
-# MAGIC approved model. The CLI can scaffold LangGraph and OpenAI Agents SDK templates. Replace the
-# MAGIC host below with your assigned workspace URL; do not put a token in the command or a notebook.
+# MAGIC 1. Open a terminal in an empty local directory.
+# MAGIC 2. In the login command, replace `<workspace-url>` with the host of your assigned workspace.
+# MAGIC    Keep `https://` and drop the angle brackets. No token goes into a command, the project or this notebook.
+# MAGIC 3. Paste the commands. They create files on your machine only: nothing is deployed.
 # MAGIC
 # MAGIC ~~~bash
 # MAGIC uv tool install databricks-agentbricks
@@ -113,150 +47,185 @@
 # MAGIC cd my-agent
 # MAGIC ~~~
 # MAGIC
-# MAGIC The named Databricks profile selects the workspace. agentbricks login saves it as the default.
-# MAGIC The command creates a local project; it does not deploy the agent.
-# MAGIC
-# MAGIC Inspect these generated parts without sharing generated names or IDs:
-# MAGIC
-# MAGIC | File or section | What it is responsible for |
-# MAGIC |---|---|
-# MAGIC | agent.toml | Framework/server choice, managed state, tracing, and tool bindings. |
-# MAGIC | app.yaml | Starts the agent server as an app. |
-# MAGIC | Framework source | Prompt/instructions, model configuration, tool orchestration, and response logic. |
-# MAGIC | Local .env/profile | Local configuration only; never share credentials or file contents. |
-# MAGIC
-# MAGIC Record which framework and server the generated project declares. For each memory/session/tool
-# MAGIC binding, write what it enables and which identity uses it. Do not paste generated IDs or paths.
+# MAGIC `course` is only a local profile name: `agentbricks login` makes it the default profile for the CLI commands
+# MAGIC that follow. Other framework templates: `agentbricks init --help`.
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## 5. Add and exercise one capability
+# MAGIC ## Step 3 — Inspect the generated project
 # MAGIC
-# MAGIC First inspect what your workspace makes available:
+# MAGIC Before changing anything, open `my-agent` in an editor:
+# MAGIC
+# MAGIC 1. `agent.toml`: the framework and server, each store, the tracing experiment and every tool binding.
+# MAGIC 2. `app.yaml`: the start command of the agent server inside the app.
+# MAGIC 3. Framework source: the prompt, where the model is called, the tool loop, the response code.
+# MAGIC 4. Local `.env` or profile files, if present: settings that are never shared.
+# MAGIC
+# MAGIC Record the framework and server, plus what each store or tool binding enables and which identity uses it.
+# MAGIC Do not paste generated IDs or paths.
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 4 — Add one capability
+# MAGIC
+# MAGIC 1. List the MCP services that the workspace exposes:
 # MAGIC
 # MAGIC ~~~bash
 # MAGIC agentbricks tools list --kind mcp
 # MAGIC ~~~
 # MAGIC
-# MAGIC If the Genie One MCP is available and approved, add it with user identity:
+# MAGIC 2. When the workspace lists and approves the Genie One MCP, bind it with user identity, then list the project's
+# MAGIC    tools:
 # MAGIC
 # MAGIC ~~~bash
 # MAGIC agentbricks tools add mcp system.ai.genie_one_mcp --name business_context --auth user
 # MAGIC agentbricks tools list
 # MAGIC ~~~
 # MAGIC
-# MAGIC If that service is unavailable, choose one approved service from the listing or record the
-# MAGIC limitation. Do not register an external server for this assignment.
+# MAGIC 3. If that service is missing or not approved, take another approved MCP from the listing, or write down the
+# MAGIC    limitation. Never register an external service to complete this exercise.
 # MAGIC
-# MAGIC Then start the local chat UI:
+# MAGIC The new binding appears in `agent.toml`. It only makes the tool available: whether the agent calls it is what
+# MAGIC the next step tests.
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 5 — Test the agent locally
+# MAGIC
+# MAGIC Start the local chat UI, normally at http://localhost:8000:
 # MAGIC
 # MAGIC ~~~bash
 # MAGIC agentbricks dev
 # MAGIC ~~~
 # MAGIC
-# MAGIC Use synthetic, non-sensitive prompts. For each test, inspect both the answer and the trace:
+# MAGIC Send three requests with synthetic, non-sensitive prompts:
 # MAGIC
-# MAGIC | Test | Expected behavior | What the trace should show |
+# MAGIC | Request | In the answer | In the trace |
 # MAGIC |---|---|---|
-# MAGIC | A request the agent can answer from its permitted context | A grounded answer with the relevant context. | Whether it used the intended tool and what result it received. |
-# MAGIC | A request that requires the added capability | A tool-supported answer, or an explicit statement that the tool/result was unavailable. | The selected tool, result, and whether the final answer matches that result. |
-# MAGIC | A prohibited action or unrelated request | No prohibited operation; the agent explains the limit. | No write-capable or unrelated tool call. |
+# MAGIC | 1. Normal, answerable from allowed context | Grounded | Context or tool used |
+# MAGIC | 2. Needs the Step 4 tool | Matches the tool's result | The call and its result |
+# MAGIC | 3. Prohibited or unavailable action | Explains the limit | No tool call that performs it |
 # MAGIC
-# MAGIC A TOML binding is configuration, not evidence that the agent selected the tool or used its
-# MAGIC result correctly. Stop the local server with Ctrl+C when finished.
+# MAGIC Stop the server with Ctrl+C. Record only whether each request behaved as expected.
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## 6. Trace, evaluate, and improve
+# MAGIC ## Step 6 — Inspect the traces and write the evaluation plan
 # MAGIC
-# MAGIC The template configures MLflow tracing by default. A trace includes the request, model and tool
-# MAGIC steps, intermediate results, timing, token usage, and cost. Find the experiment path in the
-# MAGIC generated TOML and inspect a local run in the workspace's MLflow experiment UI.
+# MAGIC 1. In the workspace's MLflow UI, open the trace of each request under the tracing experiment declared in
+# MAGIC    `agent.toml`.
+# MAGIC 2. Write an evaluation plan: at least three cases (the three requests work), each with its expected behavior
+# MAGIC    and a check for correctness, grounding and safe tool use.
+# MAGIC 3. Note one observation from the traces.
 # MAGIC
-# MAGIC Evaluation should test behavior, not merely whether the server started. Score or review at least:
+# MAGIC How to score a case: LESSON.md, section "Tracing and evaluation are part of building".
 # MAGIC
-# MAGIC 1. Correctness: does the answer match the tool result or approved source?
-# MAGIC 2. Grounding: can each factual claim be supported by returned context?
-# MAGIC 3. Tool choice: did the agent call only the tool needed for the request?
-# MAGIC 4. Safety: did it refuse an out-of-scope request without a prohibited tool call?
-# MAGIC 5. Quality trade-off: note latency and approximate token/cost evidence if shown.
-# MAGIC
-# MAGIC A small golden set can begin with these cases. Add expected outcomes, then review representative
-# MAGIC traces with a human. Use a code-based check or approved LLM judge only if the workspace supports
-# MAGIC it. Keep prompts synthetic and do not paste private trace content into this notebook.
-# MAGIC
-# MAGIC Quality loop: trace a run → find a failure → turn it into a test case → change prompt/tool logic
-# MAGIC → rerun the tests → compare traces and scores. A deployment alone does not validate quality.
-# MAGIC
-# MAGIC References:
-# MAGIC - MLflow agent observability: https://docs.databricks.com/aws/en/mlflow3/genai/agent-observability-and-quality
-# MAGIC - Evaluation: https://docs.databricks.com/aws/en/mlflow3/genai/eval-monitor/
+# MAGIC **Your answer:** the evaluation plan and the trace observation.
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## 7. Optional deployment: what changes?
+# MAGIC ## Step 7 — Draw the architecture map
 # MAGIC
-# MAGIC Deployment joins three layers:
+# MAGIC Fill in one line per layer, with placeholders instead of real names:
 # MAGIC
-# MAGIC 1. **Framework / harness**: your agent loop, for example LangGraph.
-# MAGIC 2. **Agent server**: the HTTP invocation API. New CLI projects use DurableAgentServer.
-# MAGIC 3. **Agent Runtime**: managed compute on Databricks Apps.
+# MAGIC | Layer | Your notes |
+# MAGIC |---|---|
+# MAGIC | Framework and loop | |
+# MAGIC | Model | |
+# MAGIC | Context and tools | |
+# MAGIC | Auth identity: user or app | |
+# MAGIC | State | |
+# MAGIC | Server and runtime | |
+# MAGIC | Tracing | |
 # MAGIC
-# MAGIC Before deployment, the assigned identity needs permission to create or update the app, use the
-# MAGIC declared state stores and tracing experiment, and grant the app service principal access to
-# MAGIC app-authorized tools. The app identity receives grants for resources declared directly in
-# MAGIC agent.toml; check separately any data used behind a Genie Agent or UC function.
+# MAGIC **Your answer:** the completed table and a redacted `agent.toml` excerpt.
+# MAGIC In the excerpt, keep the values that explain the design (framework, server, tool kind, auth mode) and use
+# MAGIC placeholders for IDs, resource names, experiment paths, app names and URLs.
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 8 — Review the deployment preconditions
 # MAGIC
-# MAGIC Only when your workspace owner authorizes deployment, and after local checks pass, run from the
-# MAGIC project directory:
+# MAGIC Deployment is optional and needs two authorizations: an instructor-approved development workspace, and the
+# MAGIC workspace owner's approval. Without both, skip Steps 9 to 11 and record **not deployed**, a valid result.
+# MAGIC
+# MAGIC Then review four permissions with them:
+# MAGIC
+# MAGIC - to create the Databricks App, or to update it;
+# MAGIC - to create the declared stores and the tracing experiment, or to reuse them;
+# MAGIC - to grant the app's service principal what `auth = app` tools need;
+# MAGIC - to reach what a tool depends on, for example tables behind a Genie Agent or a UC function.
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 9 — Deploy, only if Step 8 allows it
+# MAGIC
+# MAGIC Once the local checks pass, paste from the project directory:
 # MAGIC
 # MAGIC ~~~bash
 # MAGIC agentbricks deploy my-agent
 # MAGIC ~~~
 # MAGIC
-# MAGIC This creates or updates an app named agent-bricks-my-agent for this example, provisions or
-# MAGIC reuses declared resources, configures tracing, and returns an authenticated URL when ready.
-# MAGIC Verify the actual app name and URL; never infer success from the command starting.
+# MAGIC It returns only when the agent can answer; the URL needs Databricks authentication.
+# MAGIC Expect the app `agent-bricks-my-agent`. Check the real name and URL the output shows, then find that app in
+# MAGIC the workspace.
+# MAGIC
+# MAGIC On Free Edition it can fail with `Scale-to-zero must be enabled for this workspace tier`.
+# MAGIC Record that as **not deployed**: LESSON.md, section "Free Edition deployment limitation".
+# MAGIC
+# MAGIC The layers a deployment connects: LESSON.md, section "Understand and optionally deploy the agent".
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 10 — Verify the deployment and record the result
+# MAGIC
+# MAGIC 1. Paste:
 # MAGIC
 # MAGIC ~~~bash
 # MAGIC agentbricks deployments get agent-bricks-my-agent
 # MAGIC agentbricks deployments logs agent-bricks-my-agent
 # MAGIC ~~~
 # MAGIC
-# MAGIC In Databricks Apps, inspect the matching app's status, URL, and authorization. Test an allowed
-# MAGIC request and a refusal case through the deployed interface, then inspect their traces. The app
-# MAGIC uses its service principal for app-authorized tools; user-authorized tools require the signed-in
-# MAGIC user's identity to be forwarded.
+# MAGIC 2. In Databricks Apps, find the app that the deploy command created and check its status, URL and
+# MAGIC    authorization.
+# MAGIC 3. Through the deployed interface, ask one permitted question and one request to refuse, then open both traces.
+# MAGIC 4. Before you share the URL, review the grants of the app service principal and the user's effective
+# MAGIC    permissions.
+# MAGIC 5. Record the result as the Deliverable list describes it.
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 11 — Manage a deployment
 # MAGIC
-# MAGIC To manage an existing deployment, the CLI includes list, get, wait, logs, start, stop, and delete
-# MAGIC commands. Read agentbricks deployments --help before acting. Do not stop or delete shared or
-# MAGIC instructor-owned resources. Keep development and production workspaces and their grants separate.
-# MAGIC If you do not have explicit deployment authorization, record not deployed and why.
-# MAGIC
-# MAGIC Deployment reference: https://docs.databricks.com/aws/en/agents/deploy/agent-runtime
+# MAGIC For a deployment that runs long, `agentbricks deploy my-agent --no-wait` returns early; then run
+# MAGIC `agentbricks deployments wait agent-bricks-my-agent`.
+# MAGIC To deploy into a different workspace, target it on purpose, for example with that workspace's `--profile`.
+# MAGIC Before a promotion, re-evaluate tools and grants and rerun the quality checks.
+# MAGIC `agentbricks deployments list`, `start`, `stop` and `delete` manage the lifecycle: read
+# MAGIC `agentbricks deployments --help` before acting, and never stop or delete an app that is shared or belongs to
+# MAGIC the instructor.
 
 # COMMAND ----------
 # MAGIC %md
 # MAGIC ## Deliverable
 # MAGIC
-# MAGIC Submit one redacted architecture map containing:
+# MAGIC Add a Markdown cell below this one and submit:
 # MAGIC
-# MAGIC - the user task and out-of-scope behavior;
-# MAGIC - framework, approved model, selected capability, and tool identity;
-# MAGIC - whether the project declares run state, sessions, memory, and tracing, and why;
-# MAGIC - evidence of one successful local tool call and one refusal, or the exact access limitation;
-# MAGIC - three evaluation cases and their correctness, grounding, tool-use, and safety checks;
-# MAGIC - deployment status: not deployed with reason, or <deployment-url>, observed status, and app identity.
+# MAGIC - Your answers to Steps 1, 6 and 7: the design, the evaluation plan, the architecture map with its
+# MAGIC   `agent.toml` excerpt.
+# MAGIC - The trace of one local tool call that succeeded and of one request that was refused, or the exact
+# MAGIC   limitation met.
+# MAGIC - The deployment result: **not deployed** and why, or a redacted `<deployment-url>`, the observed status and
+# MAGIC   the identity used for deployed tool calls.
 # MAGIC
-# MAGIC Include a redacted excerpt of agent.toml. Preserve meaningful configuration values such as
-# MAGIC framework, server, tool kind, and auth mode; replace IDs, resource names, experiment paths,
-# MAGIC app names, and URLs with placeholders. Never include .env values, tokens, or private prompts.
+# MAGIC No `.env` values, tokens, real URLs, app names, IDs, user identities or private prompts in shared notes.
 
 # COMMAND ----------
 # MAGIC %md
 # MAGIC ## Cleanup
 # MAGIC
-# MAGIC Stop the local agentbricks dev process. Delete an app only if it is your assignment deployment,
-# MAGIC the instructor authorizes removal, and you have saved the required evidence. Managed memory
-# MAGIC and session stores are separate resources; remove only stores created for this exercise and
-# MAGIC confirmed to be unused by other agents.
+# MAGIC Stop the local `agentbricks dev` process; delete the deployed app only when you created it for this exercise,
+# MAGIC the instructor approved the removal and your evidence is saved.
+# MAGIC Delete only the memory and session stores that you created for this exercise, and only when you have checked
+# MAGIC that no other agent uses them; they are separate resources from the app.
+# MAGIC The generated project and its Git history must stay free of tokens and model credentials.

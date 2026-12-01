@@ -41,6 +41,8 @@ Certification signals governance review of a particular asset. Set criteria for 
 
 Use the same namespace and reporting question in both surfaces where possible. Record whether the surface could resolve the table, whether it showed supporting context, and whether it emitted valid read SQL. Genie One can answer a data question and expose evidence depending on its mode and configuration. Genie Code can draft or explain a query in a notebook or SQL editor. Review code before execution and keep each product's observed behavior separate.
 
+Genie One is aimed at business users, and Genie Code at developers and technical practitioners.
+
 | Review question | Evidence to record |
 |---|---|
 | Was the table discoverable? | Which authorized source the surface identified, or that none was visible. |

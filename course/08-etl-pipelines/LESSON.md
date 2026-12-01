@@ -57,6 +57,8 @@ The notebook captures the bronze version before the merge. On a clean first run 
 
 Auto Loader discovers incoming files. Configure a durable state location per stream for source schema evolution and schema inference, and a checkpoint for progress and recovery. Use separate subpaths such as `/Volumes/<catalog>/<schema>/playbook_files/autoloader/schemas/bronze_events` and `/Volumes/<catalog>/<schema>/playbook_files/autoloader/checkpoints/bronze_events`. The chosen pipeline identity needs access to its input, state paths and target tables.
 
+A production bronze replaces the simulated input of this lab with a stream read through `spark.readStream.format("cloudFiles")`, using schema inference and evolution and a checkpoint location per stream.
+
 When deploying, inspect whether the target environment resolves the correct source, schema and checkpoint locations. Use the same checkpoint for an expected restart of an existing stream. Changing or removing it changes the recovery assumptions, so plan a full replay or migration if you intentionally start fresh. Write a recovery scenario for a duplicate file and a late correction. For each, state what bronze preserves, what silver accepts, and what gold reports.
 
 Track batch input, accepted and rejected rows, duplicate handling and the freshness of the current aggregate. The keys, grain and counts in this lab provide the initial checks. Topic 09 uses a job and a pipeline dependency graph to make similar transformations observable across a deployed run.

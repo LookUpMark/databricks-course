@@ -1,157 +1,222 @@
 # Databricks notebook source
 # Assignment 09 - Lakeflow Jobs.
-# Companion lesson notebook; the real bundle job runs src/sample_notebook.py.
+# Companion notebook: the theory is in LESSON.md, and the real bundle job runs src/sample_notebook.py.
 
 # COMMAND ----------
 # MAGIC %md
 # MAGIC # Assignment 09 — Lakeflow Jobs
 # MAGIC
-# MAGIC **Goal**: experience running as a job task and understand orchestration.
+# MAGIC Deploy the course bundle to the `dev` target, run `sample_job`, read the evidence of its run, then design an
+# MAGIC ingest → train → evaluate DAG.
 # MAGIC
-# MAGIC You can run this interactively too, but the deliverable is a **job run**:
-# MAGIC `databricks bundle deploy --target dev` then
-# MAGIC `databricks bundle run --target dev sample_job`.
+# MAGIC Theory, prerequisites and detailed guidance: `LESSON.md`.
+# MAGIC
+# MAGIC Environment: a local terminal at the repository root, the authenticated `course` Databricks CLI profile (setup:
+# MAGIC the repository README, section "Run the bundle"), an existing writable catalog and schema (topic 02), and permission to
+# MAGIC deploy and run the `dev` target.
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## Learning goals
+# MAGIC ## Step 1 — Read the job and pipeline YAML
 # MAGIC
-# MAGIC - Read a Lakeflow Jobs task graph and the separate dataset graph inside its pipeline.
-# MAGIC - Trace configuration from a bundle target to a deployed resource and individual run.
-# MAGIC - Inspect run evidence and design dependencies and retries for a production workflow.
+# MAGIC 1. Open `resources/sample_job.job.yml` and `resources/playbook_etl.pipeline.yml`.
+# MAGIC 2. Fill in one row per task in the table.
+# MAGIC 3. Note the job key `sample_job`; the job YAML declares no retry policy.
+# MAGIC
+# MAGIC | Task key | Task type | Parameters | Compute | Depends on |
+# MAGIC |---|---|---|---|---|
+# MAGIC | `notebook_task` | | | | |
+# MAGIC | `python_wheel_task` | | | | |
+# MAGIC | `refresh_pipeline` | | | | |
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## Before you start
+# MAGIC ## Step 2 — Draw the two dependency graphs
 # MAGIC
-# MAGIC Use the repository root in a local terminal and the approved `course` CLI profile. Set `BUNDLE_VAR_catalog` and `BUNDLE_VAR_schema` in `.env` to the topic 02 scratch namespace. Read the job and pipeline YAML and ensure you have permissions to deploy and run the `dev` target. This companion notebook runs its own preview.
+# MAGIC Draw the graph of the job tasks and the graph of the pipeline datasets. For datasets,
+# MAGIC follow the `glob` of the pipeline YAML to the source files and their reads.
+# MAGIC
+# MAGIC - Job task graph: **Your answer:**
+# MAGIC - Pipeline dataset graph: **Your answer:**
+# MAGIC
+# MAGIC Check: LESSON.md, section "Read the two dependency graphs".
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## 1. Read the two dependency graphs
+# MAGIC ## Step 3 — Run the companion cells of this notebook
 # MAGIC
-# MAGIC A job is a definition, and each invocation creates a run with task-level results. The course job starts with `notebook_task`. Both `python_wheel_task` and `refresh_pipeline` depend on it. They can run in parallel after the prerequisite succeeds. The task types describe distinct execution entry points: a notebook path, a wheel package entry point, and a deployed pipeline ID.
+# MAGIC The deployed job runs `src/sample_notebook.py`, not this notebook. Run these cells once, interactively, to
+# MAGIC preview its two inputs and a small piece of task work.
 # MAGIC
-# MAGIC Inside the pipeline, Lakeflow resolves dependencies from reads between datasets. It can execute independent datasets in parallel. In the example the fares-by-zone aggregate reads `sample_trips_playbook`. The configured glob selects which source files to load. File order does not determine the execution graph. The definition of the downstream read is what establishes the dataset dependency.
-# MAGIC
-# MAGIC When a job fails, identify the first failed task and distinguish downstream tasks that did not start. If the pipeline task fails, inspect the pipeline update and the dataset graph to locate the first failing transformation or destination operation. For example, a missing catalog in the pipeline configuration requires checking its deployed destination. Rerunning the upstream notebook with another widget value does not update that pipeline.
+# MAGIC 1. Attach compute you can use, then run **Create the catalog and schema widgets**.
+# MAGIC 2. Type into both widgets the catalog and schema you will put in `.env` (Step 4), then run **Validate the
+# MAGIC    widget values**: no output means both are non-empty simple identifiers.
+# MAGIC 3. Run **Exercise 2 — task work: quick aggregate** and read the average it prints.
 
 # COMMAND ----------
-# MAGIC %md
-# MAGIC ## 2. Track configuration across deployment and execution
-# MAGIC
-# MAGIC Bundle variables are resolved for a target when the definition is validated and deployed. Here they set the pipeline's destination and provide defaults for job parameters. The `dev` target creates a personal resource namespace and development configuration. The YAML key `sample_job` selects the job within the bundle; the displayed name can have a development prefix.
-# MAGIC
-# MAGIC | Configuration | When it is resolved | Where to check |
-# MAGIC |---|---|---|
-# MAGIC | CLI profile and `--target dev` | When selecting the workspace and bundle target | CLI output and the deployed development resource. |
-# MAGIC | `BUNDLE_VAR_catalog` and `BUNDLE_VAR_schema` | When building deployed configuration | `.env`, validation output and pipeline destination settings. |
-# MAGIC | Job catalog/schema overrides | At job run time | Run parameters, notebook widgets and wheel arguments. |
-# MAGIC | Pipeline target catalog/schema | When deploying the pipeline definition | Pipeline settings and update output. |
-# MAGIC
-# MAGIC Use the same catalog and schema in the bundle and job parameters for this lab. If you change the destination, update the bundle variables and redeploy. Verify the destination before starting a fresh run. The job and pipeline operations also depend on their run identities and grants. Confirm access to the sample source and creation access on the specific destination for those identities.
-
-# COMMAND ----------
-# MAGIC %md
-# MAGIC ## 3. Design retries, validation and release ownership
-# MAGIC
-# MAGIC Sketch an ingest → train → evaluate job with one contract per task. Ingest publishes a known data snapshot or version. Train reads that version and produces a model and run identifier. Evaluate reads the model and reports whether a predefined metric passes. Choose how to communicate these small identifiers between tasks and store the data and artifacts in governed locations.
-# MAGIC
-# MAGIC Retry a transient compute or network failure when rerunning the task can safely reuse its input. Decide what to do when a write may have succeeded before an error was reported. An ingest that appends duplicate rows and a training task that registers duplicate candidates are examples requiring idempotent writes or unique run keys. A denied grant or invalid destination generally requires a configuration correction rather than repeated execution. Make retries and failure notifications explicit in your design.
-# MAGIC
-# MAGIC Before deploying a production target, identify its deployment and run identities, root path, cluster or serverless settings, triggers and permissions. Review the resolved target, run a representative dev job and inspect all three task outputs. A successful deployment creates or updates definitions. A successful run demonstrates that the task graph executed under those settings.
-
-# COMMAND ----------
-# MAGIC %md
-# MAGIC ## 4. Guided walkthrough
-# MAGIC
-# MAGIC 1. In the repo, read `resources/sample_job.job.yml` and `resources/playbook_etl.pipeline.yml`. Draw the two task dependencies and the pipeline dataset dependency.
-# MAGIC 2. In your local terminal, load the `.env` variables with the real scratch identifiers, select the `course` profile, and run `databricks bundle validate --target dev`.
-# MAGIC 3. Run `databricks bundle deploy --target dev` followed by `databricks bundle run --target dev sample_job`. Open the returned run URL and inspect **Jobs & Pipelines**.
-# MAGIC 4. Compare the notebook task parameters with the wheel arguments and the pipeline destination. Record the three task outcomes separately and inspect the pipeline update output.
-# MAGIC 5. Sketch the ingest, train and evaluate DAG and record one retry condition, one non-retryable configuration problem, and the intended result of each task.
-
-# COMMAND ----------
+# DBTITLE 1,Create the catalog and schema widgets
 import re
 
+# Two empty text widgets, named like the job-level `catalog` and `schema` parameters that a job pushes to its widgets.
 dbutils.widgets.text("catalog", defaultValue="")
 dbutils.widgets.text("schema", defaultValue="")
 # COMMAND ----------
-
+# DBTITLE 1,Validate the widget values
+# Reads the two widget values without surrounding whitespace.
 catalog = dbutils.widgets.get("catalog").strip()
 schema = dbutils.widgets.get("schema").strip()
+# A simple Unity Catalog identifier: letters, digits and underscores, starting with a letter or underscore.
 identifier = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+# Each failed check stops the notebook with a message that says what to set.
 if not catalog or not schema:
     raise ValueError("Set catalog and schema widgets to your pre-created writable Unity Catalog schema.")
 if not identifier.fullmatch(catalog) or not identifier.fullmatch(schema):
     raise ValueError("catalog and schema must be simple Unity Catalog identifiers (letters, digits, underscores).")
 
 # COMMAND ----------
-# MAGIC %md
-# MAGIC ## Companion and deployed sample
-# MAGIC
-# MAGIC This companion notebook is for reading the lesson and recording the exercise.
-# MAGIC The bundle's real `sample_job` runs `src/sample_notebook.py`; job-level
-# MAGIC `catalog` and `schema` parameters are pushed to its widgets automatically.
-# MAGIC Verify the job and task run IDs in the workspace UI; use redacted placeholders in saved notes.
-
-# COMMAND ----------
 # DBTITLE 1,Exercise 2 — task work: quick aggregate
 import random
 
+# Synthetic task input: 1,000 rows, each with an id and a random value from 0 to 100.
 data = [(i, random.randint(0, 100)) for i in range(1000)]
 df = spark.createDataFrame(data, ["id", "value"])
+# The work of this cell: the average of all 1,000 values, shown as one row.
 df.agg({"value": "avg"}).show()
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## Exercise 3-4 — deploy & run the bundle job (from your terminal)
+# MAGIC ## Step 4 — Create `.env` and validate the dev target
+# MAGIC
+# MAGIC In a local Bash terminal at the repository root:
 # MAGIC
 # MAGIC ```bash
 # MAGIC if [ ! -f .env ]; then cp .env.example .env; fi
-# MAGIC # Edit .env and set BUNDLE_VAR_catalog and BUNDLE_VAR_schema to your real identifiers.
+# MAGIC # Edit .env: set BUNDLE_VAR_catalog and BUNDLE_VAR_schema to your real identifiers.
 # MAGIC databricks auth switch --profile course
-# MAGIC set -a; source .env; set +a
+# MAGIC set -a
+# MAGIC source .env
+# MAGIC set +a
 # MAGIC databricks bundle validate --target dev
-# MAGIC databricks bundle deploy --target dev
-# MAGIC databricks bundle run --target dev sample_job
-# MAGIC # Go Task equivalents (Task loads .env automatically):
-# MAGIC task validate
-# MAGIC task deploy-dev
-# MAGIC task run-job -- sample_job
-# MAGIC # One-run parameter override (use instead of the default run above):
-# MAGIC databricks bundle run --target dev --params "catalog=$BUNDLE_VAR_catalog,schema=$BUNDLE_VAR_schema" sample_job
-# MAGIC # Equivalent Go Task wrapper:
-# MAGIC task run-job -- --params "catalog=$BUNDLE_VAR_catalog,schema=$BUNDLE_VAR_schema" sample_job
 # MAGIC ```
-# MAGIC Observe: job-level parameters (`catalog`, `schema`), their values in the
-# MAGIC deployed sample notebook output, and the dev-prefixed job name. The YAML
-# MAGIC has no explicit retry policy. Choose one for your design exercise. Development mode prefixes
-# MAGIC resource names and pauses the periodic trigger. A production target would explicitly configure
-# MAGIC its deployment path, identity, and trigger state.
 # MAGIC
-# MAGIC Keep the deployed `catalog` and `schema` values for the run. A run override affects the notebook
-# MAGIC and wheel. The pipeline uses the catalog and schema from deployment. Change the bundle variables
-# MAGIC in `.env` and redeploy `dev` to change the destination for the whole DAG.
+# MAGIC - Run the first line, then edit `.env`: uncomment and set both `BUNDLE_VAR_...` values to an existing catalog
+# MAGIC   and schema you can write to. Simple identifiers only: letters, digits, underscores, not starting with a digit.
+# MAGIC - Run the remaining lines (profile, export, validate). Fix every error reported before going on.
+# MAGIC - No credentials in `.env`: the CLI profile handles authentication.
 # MAGIC
+# MAGIC Go Task and PowerShell: `task validate` loads `.env` itself and replaces the export and validate lines.
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC ## Check your work
+# MAGIC ## Step 5 — Deploy and run the dev target
 # MAGIC
-# MAGIC Verify that both downstream tasks began after the notebook prerequisite and that the pipeline published to the catalog and schema you deployed. Identify the first failed step if either graph did not complete and record the observed error class.
+# MAGIC Deploy and run nothing but the `dev` target, and only once Step 4 passed:
+# MAGIC
+# MAGIC ```bash
+# MAGIC databricks bundle deploy --target dev
+# MAGIC databricks bundle run --target dev sample_job
+# MAGIC ```
+# MAGIC
+# MAGIC Go Task equivalents; PowerShell uses the same two commands:
+# MAGIC
+# MAGIC ```bash
+# MAGIC task deploy-dev
+# MAGIC task run-job -- sample_job
+# MAGIC ```
+# MAGIC
+# MAGIC Wait until the command prints a run URL or ID, and open it in Step 7. Before another run, confirm the
+# MAGIC destination: the two `.env` values and the pipeline settings.
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 6 — Optional: pass job parameters for one run
+# MAGIC
+# MAGIC To try the override, run once with `--params` and both values placed before the job key. Bash only, with the
+# MAGIC two variables from `.env` set in the shell:
+# MAGIC
+# MAGIC ```bash
+# MAGIC databricks bundle run --target dev --params "catalog=$BUNDLE_VAR_catalog,schema=$BUNDLE_VAR_schema" sample_job
+# MAGIC task run-job -- --params "catalog=$BUNDLE_VAR_catalog,schema=$BUNDLE_VAR_schema" sample_job
+# MAGIC ```
+# MAGIC
+# MAGIC That run alone uses them: the notebook widgets and the wheel arguments take these two values. Never use it to
+# MAGIC move the pipeline destination: for the whole DAG, edit the two values in `.env`, then validate and redeploy `dev`.
+# MAGIC
+# MAGIC Details: LESSON.md, section "How catalog and schema reach the tasks".
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 7 — Inspect the run in the workspace UI
+# MAGIC
+# MAGIC 1. Open the run URL that the command printed.
+# MAGIC 2. For each of the three tasks, note its status and open its compute, parameters, logs and output; then read
+# MAGIC    the dependency graph of the run.
+# MAGIC 3. Confirm that the run succeeded, that its graph and parameters match the bundle, and that both downstream
+# MAGIC    tasks began after `notebook_task`.
+# MAGIC 4. Open the notebook task output: which catalog and schema did it use, and what does its Spark preview show?
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 8 — Compare the destinations and record the IDs
+# MAGIC
+# MAGIC 1. Compare the catalog and schema used by the notebook task parameters, the wheel arguments and the pipeline
+# MAGIC    destination; confirm that the pipeline published to the catalog and schema you deployed.
+# MAGIC 2. Take the job run ID and one task run ID from the UI. In saved notes, write `<job-run-id>` and `<task-run-id>`
+# MAGIC    instead.
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 9 — If a task or the pipeline failed
+# MAGIC
+# MAGIC 1. If a graph did not complete, record the first failed step and its error class; for the pipeline, open its
+# MAGIC    update and dataset graph.
+# MAGIC 2. Pipeline error naming `your_writable_catalog`: put real values into `.env`, redeploy `dev` (Step 5) and run
+# MAGIC    again; never fix it with `--params`. If the error stays, check that `.env` holds those values and that you
+# MAGIC    run from this repository.
+# MAGIC
+# MAGIC Details: LESSON.md, section "If the pipeline reports `CATALOG_DOES_NOT_EXIST`".
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 10 — Find the deployed job and compare its name with the key
+# MAGIC
+# MAGIC 1. In **Jobs & Pipelines**, find the job displayed as `[dev <workspace-user-short-name>] sample_job`: its name
+# MAGIC    starts with `[dev` and ends with `sample_job`.
+# MAGIC 2. The placeholder is your workspace user short name: never search for the angle-bracket text literally.
+# MAGIC 3. Set the displayed name against the resource key `sample_job` (Step 1) and note the difference.
+# MAGIC 4. Copy the address of the job page as `<job-url>`.
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Step 11 — Design an ingest → train → evaluate DAG
+# MAGIC
+# MAGIC In a Markdown cell below, design a separate DAG with the three tasks `ingest`, `train` and `evaluate`.
+# MAGIC Complete each line:
+# MAGIC
+# MAGIC - Task types and dependencies: **Your answer:**
+# MAGIC - Retry policy: what is retried, what needs a configuration fix instead, and the failure notifications:
+# MAGIC   **Your answer:**
+# MAGIC - What the `dev` target changed in the deployed resource: **Your answer:**
+# MAGIC
+# MAGIC Contracts and retries: LESSON.md, section "Design retries, validation and release ownership".
+# MAGIC The `dev` difference: section "How a production target would differ".
 
 # COMMAND ----------
 # MAGIC %md
 # MAGIC ## Deliverable
 # MAGIC
-# MAGIC Add a markdown cell with: `<job-url>`, `<job-run-id>`, and `<task-run-id>` placeholders,
-# MAGIC the DAG
-# MAGIC design paragraph (ingest → train → evaluate: task types, dependencies,
-# MAGIC chosen retry policy), and what the dev configuration changes compared with a hypothetical production deployment.
+# MAGIC Add a Markdown cell below and record:
+# MAGIC
+# MAGIC - `<job-url>`, `<job-run-id>` and `<task-run-id>`.
+# MAGIC - Your DAG design from Step 11: task types, dependencies, retry policy.
+# MAGIC - What the `dev` target changed in the deployed resource.
+# MAGIC
+# MAGIC Saved notes carry placeholders only: real URLs and IDs never leave the workspace.
 
 # COMMAND ----------
 # MAGIC %md
 # MAGIC ## Cleanup
 # MAGIC
-# MAGIC Save the job and task run evidence. Keep the dev bundle for topic 10. Follow the repository bundle cleanup instructions when both topics are complete and you no longer need your development resources.
+# MAGIC Save the job and run evidence first, and keep the dev bundle: topic 10 reuses it. Follow the bundle cleanup
+# MAGIC instructions in the repository README, section "Run the bundle", once both topics are complete and you no longer need your
+# MAGIC development resources.

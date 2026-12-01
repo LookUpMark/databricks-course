@@ -91,6 +91,8 @@ Add only what the use case needs. Every tool expands what the agent can access o
 
 To inspect MCPs that your workspace exposes, use **agentbricks tools list --kind mcp**. A binding only describes an available tool; test a representative request and check the trace to confirm the agent actually selected and called it.
 
+When a tool returns SQL, citations or retrieved passages, as a Genie Agent, Genie One or an AI Search retriever does, test the grounding of the answer against that evidence. For AI Search, also check the index permissions.
+
 ### Tool identity: user or app
 
 For a deployed MCP tool, the auth setting determines whose permissions the tool uses:
@@ -115,8 +117,11 @@ Read the current [agent memory](https://docs.databricks.com/aws/en/agents/agent-
 ### Tracing and evaluation are part of building
 
 The CLI template configures MLflow tracing by default. A trace records the request, model and tool steps, results, timing, token use, and cost. It lets you see whether the model chose the right tool and where a failed answer came from.
+Traces of local and deployed runs go to the MLflow experiment declared under `[tracing]` in `agent.toml`; open them in the workspace's MLflow UI.
 
 Evaluation asks whether the answer is correct, grounded in permitted evidence, complete, and safe. Begin with a small golden set of representative prompts, then score traces with a code-based check or an approved LLM judge. Use human review for consequential actions. A deployment is not evidence of quality.
+
+Score each case with concrete questions: does the answer match the tool result or an approved source (correctness), does the returned context support every factual claim (grounding), did the agent call only the tool the request needed (tool choice), and did it refuse an out-of-scope request without a prohibited tool call (safety)? Latency and token or cost figures from the trace are operational measures and do not replace these answer-quality checks. When a trace shows a failure, add that prompt as a new evaluation case before you change the prompt or the tools, then rerun the cases and compare traces and scores.
 
 Use the [MLflow agent observability and quality guide](https://docs.databricks.com/aws/en/mlflow3/genai/agent-observability-and-quality) and [evaluation guide](https://docs.databricks.com/aws/en/mlflow3/genai/eval-monitor/). Topic 05 already introduced traces; this topic asks you to use them to inspect the production-oriented agent loop.
 

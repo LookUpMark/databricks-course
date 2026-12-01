@@ -28,6 +28,8 @@ The notebook's destination catalog and schema widgets default to the source cata
 
 Start with `databricks postgres list-projects` using the course profile. A new Free Edition account might not have a project yet; Free Edition allows one Lakebase project per account ([current limits](https://docs.databricks.com/aws/en/getting-started/free-edition-limitations)).
 
+A project is a container for Postgres databases and branches. A branch is an isolated copy; the default one is `production`, and feature branches serve dev work.
+
 - **Free Edition, one project listed:** reuse that project. Do not create another.
 - **Free Edition, no projects listed:** only when `list-projects` succeeds and returns no projects, create the account's single project.
 
@@ -54,6 +56,8 @@ Start with `databricks postgres list-projects` using the course profile. A new F
 - **Command error, missing feature, or permission denied:** this is not an empty project list. Do not attempt project creation; record that Lakebase is unavailable or access is missing, then complete the Unity Catalog exercise.
 
 ## 2. Follow the data through both namespaces
+
+Lakebase is managed Postgres for apps and agents; the Unity Catalog tables hold the lakehouse data.
 
 The lab starts with three synthetic profiles in a managed Unity Catalog source table. A Lakebase sync creates a managed copy that an application can query from Postgres. Unity Catalog exposes a synced table that references the sync pipeline. Identify that catalog object and the physical Postgres destination independently when troubleshooting.
 
@@ -98,7 +102,7 @@ For a service deployment, record its read identity, connection target, required 
 3. In Catalog Explorer, open the source table `<catalog>.<schema>.lakebase_source` and choose **Create** → **Synced table**. Configure the dialog:
 
    - **Destination → Name:** use the printed destination catalog and schema; enter the current `destination_table` value (default `lakebase_source_synced`). This creates the Unity Catalog synced table `<destination_catalog>.<destination_schema>.<destination_table>`.
-   - **Lakebase target:** select the project from step 1, its `production` branch (or assigned branch), and `databricks_postgres` (or the actual database assigned to you). The resulting Postgres table is `<destination_schema>.<destination_table>` inside the selected database.
+   - **Lakebase Postgres Database:** select the project from step 1, its `production` branch (or assigned branch), and `databricks_postgres` (or the actual database assigned to you). The resulting Postgres table is `<destination_schema>.<destination_table>` inside the selected database.
    - **Synchronization settings:** select **On-demand**, expand **Advanced settings**, and choose **Snapshot**.
    - **Pipeline settings:** choose **Create new** for this exercise.
    - **Schema:** verify `user_id` as the primary key and keep it **Unique**. The sample has one non-null row per `user_id`, so no timeseries key is needed.

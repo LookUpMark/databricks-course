@@ -3,21 +3,26 @@
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC # Assignment 14 — Worked solution
+# MAGIC # Assignment 14 — worked solution
 # MAGIC
-# MAGIC Use the notebook's authenticated Databricks SDK client to list apps read-only. If SDK
-# MAGIC support is unavailable in the current runtime, use the app switcher → **Databricks Apps** and
-# MAGIC record the visible results. An empty list can mean none are visible to this identity.
-# MAGIC The app configuration below is illustrative; this assignment does not deploy an app.
+# MAGIC The read-only app inventory with its expected output, the sample bundle resource and an example report.
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC Expected output: a first line `<n> app(s) visible to this identity`, then one dictionary per visible app with `name`, `compute_state`, `app_state` and `url`; a missing state or URL shows as `None`.
+# MAGIC With an empty list, the count line is the only output.
 
 # COMMAND ----------
 # DBTITLE 1,Read-only workspace app inventory
 from databricks.sdk import WorkspaceClient
 
+# Authenticates through the SDK's configured notebook authentication.
 client = WorkspaceClient()
+# Lists only the apps visible to this identity; the call is read-only.
 apps = list(client.apps.list())
 print(f"{len(apps)} app(s) visible to this identity")
 for app in apps:
+    # The two states sit in nested status objects; getattr yields None for a missing field instead of raising.
     compute_status = getattr(app, "compute_status", None)
     app_status = getattr(app, "app_status", None)
     print(
@@ -41,23 +46,18 @@ for app in apps:
 # MAGIC       source_code_path: ../src/example_app
 # MAGIC ```
 # MAGIC
-# MAGIC This snippet is a configuration example, not a deployed app or evidence that the source
-# MAGIC directory exists. Databricks Apps run in managed serverless compute; access and data
-# MAGIC authorization depend on app permissions and its configured identity/credentials. Review
-# MAGIC the actual app details and permission panel rather than assuming Unity Catalog access is
-# MAGIC inherited. Inspect the app URL only when the workspace displays one; use `<app-url>` in saved notes.
+# MAGIC This snippet is a configuration example, not a deployed app or evidence that the source directory exists.
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC In the UI, use **Overview** for URL/status, **Authorization** for app identity, and
-# MAGIC **Share** to inspect existing `CAN USE`/`CAN MANAGE` access. Do not change permissions.
+# MAGIC ## Example deliverable
 # MAGIC
-# MAGIC ## Example report (fill from live observation)
+# MAGIC Example report, not workspace evidence: record only what your own run showed.
 # MAGIC
 # MAGIC ```text
-# MAGIC Apps visible: summarize the result without real app names or URLs.
-# MAGIC URL/state/permissions: use `<app-url>` and permission categories; do not infer deployment from the YAML snippet.
-# MAGIC Fit: an analytics dashboard can read curated Unity Catalog views. An operational app
-# MAGIC can use Lakebase as its data store, and an agent interface can use Agent Bricks.
-# MAGIC Choose based on the project requirements and grant only the data access it needs.
+# MAGIC Apps visible: one app, recorded as `<app-name>` with `<app-url>`; compute_state and app_state as observed.
+# MAGIC Authorization: permission categories only, for example `CAN USE`; the app's service principal noted.
+# MAGIC Fit: an operational app backed by Lakebase (the paragraph below gives the reasons).
 # MAGIC ```
+# MAGIC
+# MAGIC Illustrative answer to the paragraph on the app pattern: an operational app backed by Lakebase, because saving a follow-up status needs durable operational state; the app reads the profile from a read-only synced table and its identity gets only the grants for those two operations.

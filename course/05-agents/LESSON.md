@@ -23,6 +23,8 @@ The notebook builds a small read-only agent:
 
 The model does not receive a general SQL executor. The tool validates that its table argument exactly matches the one fully qualified topic 03 table, then runs a fixed COUNT query. The tool decorator exposes a name, description, and input schema so the model can decide when the function is relevant. This is the key boundary: tools are executable code, so a production tool should validate inputs, restrict data and actions, and return only the information needed for the answer.
 
+The table check in the function is the actual access boundary: a prompt that tells the model to be careful does not replace it.
+
 The synthetic row count is five. That confirms the simple tool result, not the correctness of a business agent. A trace should show the model's tool request, the sql_lookup execution, its result, and the final response. A run or model artifact is separate from this trace; the notebook also records a standard MLflow run for the invocation.
 
 For more on authoring safe tools, see [Create custom tools](https://docs.databricks.com/aws/en/agents/custom-agents/create-custom-tool). For a new deployment, topic 12 explains the Agent Bricks runtime; this notebook does not deploy an endpoint.
@@ -48,6 +50,8 @@ The experiment groups related evidence. The run stores assignment tags and the s
 | Optional logged model | Which executable artifact was captured if you explicitly log one. |
 
 For a small evaluation set, include the allowed row-count question, a request to count another table, and a request that does not require the count tool. Expect five rows in the first case. Expect no SQL query against the other table in the second, even if the model emits that tool request. In the last case inspect whether it avoids unnecessary data access. Define expected tool behavior and answer behavior separately. An endpoint change can affect both.
+
+Evaluate a packaged agent on a golden set, a fixed set of reference cases, using the supported MLflow evaluation APIs and workspace judges; the exact options depend on the installed runtime.
 
 Traces may contain prompts, outputs, and tool arguments. Use synthetic inputs and keep detailed evidence in the assignment experiment. Refer to it with a placeholder in shared notes.
 
