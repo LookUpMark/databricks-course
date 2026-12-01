@@ -10,7 +10,7 @@
 # MAGIC
 # MAGIC Theory, prerequisites and detailed guidance: `LESSON.md`.
 # MAGIC
-# MAGIC Environment: supported Databricks notebook compute, an approved chat model service that can call tools and the topic 03 `orders` table; your identity needs `SELECT` on `orders`, `USE SCHEMA` and `USE CATALOG`, permission to create its own experiment under `/Users/<current-user>/`, and access to that service.
+# MAGIC Environment: supported Databricks notebook compute, an approved chat model service that can call tools and the topic 03 `orders` table; your identity needs `SELECT` on `orders`, `USE SCHEMA` and `USE CATALOG`, permission to create its own experiment under `/Users/<workspace-user>/`, and access to that service.
 
 # COMMAND ----------
 # MAGIC %md

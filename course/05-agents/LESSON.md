@@ -84,4 +84,4 @@ Record `<mlflow-run>` and `<trace>` placeholders, one tool-grounded answer, and 
 
 ## Cleanup
 
-Use a supported Databricks notebook runtime with the required agent packages and an enabled Unity Gateway chat model service that supports tool calling. The identity needs `USE CATALOG`, `USE SCHEMA`, and `SELECT` for `orders`, permission to execute the model service, and permission to create an MLflow experiment under its own `/Users/<current-user>/` folder. Run cells top to bottom; expect a tool-grounded row count and an MLflow run. In **Machine Learning → Experiments**, select **Traces** on the experiment and inspect the spans. Remove only your experiment after retaining evidence. LangChain autologging captures traces in this lab. For a new deployment, use the [Agent Bricks CLI and Agent Runtime](../12-agent-bricks/LESSON.md).
+Remove only your experiment after retaining evidence.

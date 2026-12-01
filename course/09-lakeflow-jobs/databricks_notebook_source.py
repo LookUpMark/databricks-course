@@ -170,7 +170,7 @@ df.agg({"value": "avg"}).show()
 # MAGIC
 # MAGIC 1. If a graph did not complete, record the first failed step and its error class; for the pipeline, open its
 # MAGIC    update and dataset graph.
-# MAGIC 2. Pipeline error naming `your_writable_catalog`: put real values into `.env`, redeploy `dev` (Step 5) and run
+# MAGIC 2. Pipeline error naming the destination catalog or schema: put real values into `.env`, redeploy `dev` (Step 5) and run
 # MAGIC    again; never fix it with `--params`. If the error stays, check that `.env` holds those values and that you
 # MAGIC    run from this repository.
 # MAGIC

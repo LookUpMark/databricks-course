@@ -11,7 +11,7 @@
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC Expected output: `Experiment: /Users/<current-user>/databricks-course-experiments`.
+# MAGIC Expected output: `Experiment: /Users/<workspace-user>/databricks-course-experiments`.
 
 # COMMAND ----------
 # DBTITLE 1,Exercise 1 — experiment setup

@@ -97,7 +97,7 @@ When a CI/CD pipeline or a script runs the CLI, check the exit code of each comm
    ```bash
    databricks jobs list-runs --job-id "$JOB_ID" --limit 1 -o json
    ```
-   The command lists runs in descending start-time order, so the first item is the latest run. Use its `run_id` to inspect the run details; redact it in saved notes:
+   The command lists runs in descending order by end time, falling back to start time for a run that has not finished, so the first item is the latest run. Use its `run_id` to inspect the run details; redact it in saved notes:
    ```bash
    RUN_ID='<run-id from the first result>'
    databricks jobs get-run "$RUN_ID" -o json | jq '{run_id, start_time, status, state}'

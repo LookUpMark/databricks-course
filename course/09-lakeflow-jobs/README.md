@@ -13,7 +13,7 @@ Deploy and inspect a development job run and its task graph.
 Follow the lesson, complete the notebook exercises, and submit the requested evidence:
 
 - Redacted job URL and run/task ID placeholders in a markdown cell.
-- The DAG design paragraph (notebook, wheel, and pipeline tasks in the deployed sample job).
+- A separate three-task ingest → train → evaluate DAG design (task types, dependencies, retry policy).
 - What development mode changed in the deployed resource names and trigger state.
 
 ## Access, expected result, and cleanup

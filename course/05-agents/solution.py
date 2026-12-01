@@ -81,7 +81,7 @@ agent = create_agent(llm, tools=[sql_lookup])
 
 # COMMAND ----------
 # MAGIC %md
-# MAGIC Expected output: `Experiment: /Users/<current-user>/databricks-course-agents`, an answer that reports five rows, then `Run id: <mlflow-run>`, `Experiment id: <experiment-id>` and a hint about the Traces tab.
+# MAGIC Expected output: `Experiment: /Users/<workspace-user>/databricks-course-agents`, an answer that reports five rows, then `Run id: <mlflow-run>`, `Experiment id: <experiment-id>` and a hint about the Traces tab.
 
 # COMMAND ----------
 # DBTITLE 1,Exercise 3 — log the agent to MLflow with tracing

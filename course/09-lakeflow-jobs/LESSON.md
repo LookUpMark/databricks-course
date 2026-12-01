@@ -12,7 +12,7 @@
 
 Open the [companion notebook](databricks_notebook_source.py), follow the [bundle setup](../../README.md#run-the-bundle), and use an existing [personal Unity Catalog schema](../02-unity-catalog/LESSON.md). From the repository root, review the [job YAML](../../resources/sample_job.job.yml) and the [pipeline YAML](../../resources/playbook_etl.pipeline.yml). This walkthrough deploys and runs only the `dev` target.
 
-The pipeline's run-as identity needs `USE CATALOG`, `USE SCHEMA`, and `CREATE MATERIALIZED VIEW` on the destination. It also needs `SELECT` on `samples.nyctaxi.trips` and usage privileges on the source catalog and schema. The job's identity needs usage privileges on the destination and read access to the same sample table for the wheel task. See [pipeline permissions](https://docs.databricks.com/aws/en/ldp/privileges) and [Unity Catalog requirements for pipelines](https://docs.databricks.com/aws/en/ldp/unity-catalog#requirements).
+The pipeline's run-as identity needs `USE CATALOG`, `USE SCHEMA`, and `CREATE MATERIALIZED VIEW` on the destination. It also needs `SELECT` on `samples.nyctaxi.trips` and usage privileges on the source catalog and schema. The job's identity needs usage privileges on the destination and read access to the same sample table for the wheel task. The deploying identity needs permission to create and run jobs and pipelines on serverless compute in the selected workspace. See [pipeline permissions](https://docs.databricks.com/aws/en/ldp/privileges) and [Unity Catalog requirements for pipelines](https://docs.databricks.com/aws/en/ldp/unity-catalog#requirements).
 
 ## 1. Read the two dependency graphs
 
@@ -90,7 +90,7 @@ A job run override of `catalog` or `schema` changes the notebook widgets and whe
 
 ### If the pipeline reports `CATALOG_DOES_NOT_EXIST`
 
-If the message names `your_writable_catalog`, the deployed pipeline still has that placeholder as its destination. Set `BUNDLE_VAR_catalog` and `BUNDLE_VAR_schema` in `.env` to an existing catalog and schema that you can write to, then redeploy before running the job. In PowerShell, run these commands from the repository root:
+If the message names a catalog or schema that does not exist, the deployed pipeline still uses that destination value. Set `BUNDLE_VAR_catalog` and `BUNDLE_VAR_schema` in `.env` to an existing catalog and schema that you can write to, then redeploy before running the job. In PowerShell, run these commands from the repository root:
 
 ```powershell
 task validate
@@ -98,7 +98,7 @@ task deploy-dev
 task run-job -- sample_job
 ```
 
-Do not use `bundle run --params` to change the pipeline destination: those values override the job parameters for that run only. If the error still names the placeholder after a successful `task deploy-dev`, check that the edited `.env` contains the actual catalog and schema values and that the command is running from this repository.
+Do not use `bundle run --params` to change the pipeline destination: those values override the job parameters for that run only. If the error stays after a successful `task deploy-dev`, check that the edited `.env` contains the actual catalog and schema values and that the command is running from this repository.
 
 ### How a production target would differ
 
@@ -122,4 +122,4 @@ Record `<job-url>`, `<job-run-id>`, `<task-run-id>`, the DAG design, and what th
 
 ## Cleanup
 
-The deploying identity needs permission to create and run jobs and pipelines on serverless compute in the selected workspace. The expected DAG is `notebook_task` followed by `python_wheel_task` and `refresh_pipeline` in parallel. Within the pipeline, the fares aggregate reads the trips materialized view. Save the job and run evidence before following the [bundle cleanup instructions](../../README.md#run-the-bundle).
+The expected DAG is `notebook_task` followed by `python_wheel_task` and `refresh_pipeline` in parallel. Within the pipeline, the fares aggregate reads the trips materialized view. Save the job and run evidence before following the [bundle cleanup instructions](../../README.md#run-the-bundle).
