@@ -63,7 +63,7 @@ To recreate this configuration in another workspace, resolve the equivalent cata
 
 ## 5. Guided walkthrough
 
-1. In the notebook, run the table creation cell and the comment-verification cell. Confirm the table and column comments describe the business meaning, especially which orders count as revenue.
+1. In the notebook, run the table creation cell, which also prints the comments for verification. Confirm the table and column comments describe the business meaning, especially which orders count as revenue.
 2. Run the sanity SQL cell and note the reference result: paid revenue is EUR 100 for 2026-01, EUR 250 for 2026-02, and EUR 120 for 2026-04. The refund and pending rows are excluded. Compare Genie with this result.
 3. In the workspace sidebar, click **Genie Agents → New**. Select the `orders` table in your lab schema and click **Create**. Genie Code opens with context suggestions; review them before accepting. To change sources later, use **Configure → Data**.
 4. Under **Configure**, add two concise instructions, including the revenue definition. Under **Examples**, add a SQL example using the monthly paid-revenue query below. Replace `YOUR_CATALOG` and `YOUR_SCHEMA` with the exact values from the notebook widgets, keep the backticks, and paste only this `SELECT` query. Do not paste the notebook's `CREATE OR REPLACE TABLE` setup cell into **Examples**.
@@ -83,7 +83,7 @@ To recreate this configuration in another workspace, resolve the equivalent cata
 
 ## Check your work
 
-The agent uses the intended schema/table, instructions and the example query are saved, and you reviewed the SQL for all three questions.
+The agent uses the intended schema/table. The instructions and example query are saved, and you reviewed the SQL for all three questions.
 
 Confirm that the monthly SQL excludes refund and pending orders and that the pending query still returns one. Record the change you made to context, the response you compared, and any access limitation.
 

@@ -1,5 +1,5 @@
 # Databricks notebook source
-# Assignment 07 - AI/BI Dashboards.
+# Assignment 07 — AI/BI Dashboards.
 # Data-prep half of the assignment: builds the curated view a dashboard needs.
 # The dashboard itself is created in the workspace UI (see README).
 
@@ -43,7 +43,7 @@ if not identifier.fullmatch(catalog) or not identifier.fullmatch(schema):
 # MAGIC %md
 # MAGIC ## Step 2 — Create the revenue view
 # MAGIC
-# MAGIC 1. Run **Exercise 1 — curated view**: it prints `View created.` and creates `<catalog>.<schema>.v_orders_revenue`, where `revenue` is the amount of a `paid` order and `0` for any other status.
+# MAGIC 1. Run **Exercise 1 — curated view with revenue semantics**: it prints `View created.` and creates `<catalog>.<schema>.v_orders_revenue`, where `revenue` is the amount of a `paid` order and `0` for any other status.
 # MAGIC 2. Run it once, in this notebook, before the dashboard exists.
 
 # COMMAND ----------

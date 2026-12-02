@@ -1,5 +1,5 @@
 # Databricks notebook source
-# Assignment 09 - Lakeflow Jobs.
+# Assignment 09 — Lakeflow Jobs.
 # Worked solution: the real bundle job runs src/sample_notebook.py. Job names, URLs and IDs below are placeholders.
 
 # COMMAND ----------
@@ -38,7 +38,7 @@ if not identifier.fullmatch(catalog) or not identifier.fullmatch(schema):
 # MAGIC messages in the cell above.
 
 # COMMAND ----------
-# DBTITLE 1,Exercise 2 — task work: quick aggregate
+# DBTITLE 1,Exercise 1 — task work: quick aggregate
 import random
 
 # Synthetic task input: 1,000 rows, each with an id and a random value from 0 to 100.

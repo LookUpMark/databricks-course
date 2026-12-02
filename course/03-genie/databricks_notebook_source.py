@@ -1,5 +1,5 @@
 # Databricks notebook source
-# Assignment 03 — Genie. All rows are synthetic.
+# Assignment 03 — Genie Agents. All rows are synthetic.
 
 # COMMAND ----------
 # MAGIC %md

@@ -1,5 +1,5 @@
 # Databricks notebook source
-# Assignment 06 - MLflow Experiments.
+# Assignment 06 — MLflow Experiments.
 # Trains 3 tiny scikit-learn models with autologging, finds the best run with
 # search_runs, and logs an artifact. Optional: register to Unity Catalog.
 

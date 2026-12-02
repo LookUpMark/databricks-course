@@ -1,4 +1,5 @@
 # Databricks notebook source
+# Worked solution for Assignment 04.
 
 # COMMAND ----------
 # MAGIC %md
@@ -108,7 +109,7 @@ print(ask_genie("What is the monthly paid revenue?", SPACE_ID))
 # MAGIC %md
 # MAGIC ## Example deliverable
 # MAGIC
-# MAGIC - Successful API output: the `Answer:` and `Generated SQL:` blocks printed above. On the synthetic orders in Topic 03, the reference SQL groups by year and month and filters to `status = 'paid'`.
+# MAGIC - Successful API output: the `Answer:` and `Generated SQL:` blocks printed above. On the synthetic orders in topic 03, the reference SQL groups by year and month and filters to `status = 'paid'`.
 # MAGIC - Completed `ask_genie`: the function in the last code cell, which validates the agent ID and uses it in both URLs.
 # MAGIC - Routing document: the example answer below.
 

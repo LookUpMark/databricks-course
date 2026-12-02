@@ -1,5 +1,5 @@
 # Databricks notebook source
-# Assignment 01 - Workspace & Notebooks.
+# Assignment 01 — Workspace & Notebooks.
 # Exercise + deliverable for the Databricks ML Engineer playbook. The lesson is in LESSON.md.
 # Run on supported Databricks notebook compute. Use the Workspace UI if file listing is unavailable.
 
@@ -19,7 +19,7 @@
 # MAGIC
 # MAGIC Find where this notebook lives: its path is the first item of the Deliverable.
 # MAGIC
-# MAGIC 1. Open **Workspace** in the workspace browser, then **Users** and your user folder, and find this notebook.
+# MAGIC 1. Open **Workspace** in the Workspace browser, then **Users** and your user folder, and find this notebook.
 # MAGIC 2. Right-click the notebook, then **Copy > Path**.
 # MAGIC 3. Leave the real path in the workspace UI; in your notes, write `/Workspace/Users/<workspace-user>/...` instead.
 

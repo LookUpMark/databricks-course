@@ -1,5 +1,5 @@
 # Databricks notebook source
-# Assignment 11 - Lakebase (managed Postgres OLTP).
+# Assignment 11 — Lakebase (managed Postgres OLTP).
 # Creates only the synthetic Unity Catalog source table, which the later topics reuse. Reuse or create the one
 # Free Edition project when appropriate; shared-workspace projects must be assigned.
 
@@ -136,7 +136,7 @@ if not lakebase_database:
 # MAGIC    that table.
 
 # COMMAND ----------
-# DBTITLE 1,Exercise 2 — create the UC table a synced table would copy
+# DBTITLE 1,Exercise 1 — create the UC table a synced table would copy
 # A synced table copies this UC source into Postgres and creates a Unity
 # Catalog synced object using the destination name selected in the UI.
 source_table = f"`{catalog}`.`{schema}`.lakebase_source"

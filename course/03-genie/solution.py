@@ -83,7 +83,7 @@ ORDER BY month
 # MAGIC - Agent name: `<genie-agent>`
 # MAGIC - Configured: two instructions, one the revenue definition (only paid orders count, amounts in EUR), plus the monthly paid-revenue SQL example.
 # MAGIC - Questions: total paid revenue, paid revenue by month, pending orders.
-# MAGIC - Answers: 470 EUR total; 100/250/120 for Jan, Feb and Apr 2026; 1 pending order.
+# MAGIC - Answers: EUR 470 total; 100/250/120 for Jan, Feb and Apr 2026; 1 pending order.
 # MAGIC - SQL correct: for revenue answers, only when the SQL filters to `status = 'paid'`.
 # MAGIC - Added after review: the first monthly answer counted every order, so the revenue definition gained "only paid orders".
 

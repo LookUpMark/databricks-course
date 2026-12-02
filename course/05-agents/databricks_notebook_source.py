@@ -186,7 +186,7 @@ print("Open the experiment in Machine Learning → Experiments and select Traces
 # MAGIC
 # MAGIC Nothing to run or deploy.
 # MAGIC
-# MAGIC - Evaluation set: the allowed row count question; a count request for a different table; a request that needs no count tool. For each: what the tool should do, and what the answer should say.
+# MAGIC - Evaluation set: the allowed row-count question; a count request for a different table; a request that needs no count tool. For each: what the tool should do, and what the answer should say.
 # MAGIC - Deployment plan: tools, prompt constraints, evaluation criteria, how the tool reaches its data outside a notebook, and how you would test a future deployment.
 # MAGIC
 # MAGIC **Your answer:**

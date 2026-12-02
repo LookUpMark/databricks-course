@@ -1,5 +1,5 @@
 # Databricks notebook source
-# Assignment 10 - CLI Mastery.
+# Assignment 10 — CLI Mastery.
 # Companion notebook for the terminal CLI walkthrough. The deliverable is the
 # executed command sequence and observed results recorded in this notebook.
 
@@ -110,7 +110,7 @@
 # MAGIC databricks jobs get "$JOB_ID" -o json | jq '{job_id, name: .settings.name}'
 # MAGIC ```
 # MAGIC
-# MAGIC 3. In your notes, record the job under its redacted name `[dev <workspace-user>] sample_job` and the ID
+# MAGIC 3. In your notes, record the job under its redacted name `[dev <workspace-user-short-name>] sample_job` and the ID
 # MAGIC    `<job-id>`.
 # MAGIC
 # MAGIC The `--name` filter needs the complete name and ignores case.
@@ -182,7 +182,7 @@
 # MAGIC
 # MAGIC - CLI version, profile, authentication type and the workspace as `<workspace-host>`.
 # MAGIC - Export confirmation: `<workspace-path>` exported to `<local-path>`, notebook source files found.
-# MAGIC - The job `[dev <workspace-user>] sample_job` with `<job-id>`, and its run `<run-id>` with the lifecycle
+# MAGIC - The job `[dev <workspace-user-short-name>] sample_job` with `<job-id>`, and its run `<run-id>` with the lifecycle
 # MAGIC   and result states observed.
 # MAGIC - The Volume listing, with `<catalog>` and `<schema>`.
 # MAGIC - One Databricks CLI command for CI/CD and its purpose.

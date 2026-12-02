@@ -94,7 +94,6 @@ For a service deployment, record its read identity, connection target, required 
 
 ## 5. Guided walkthrough
 
-
 1. For the selected project, copy its actual project ID into `databricks postgres list-branches projects/<PROJECT_ID>`, replacing `<PROJECT_ID>` and removing the brackets. Run the branch command only for a project that was listed. A new project has the `production` branch; use the branch assigned by the instructor in a shared workspace. Keep actual project IDs out of saved notes.
 
 2. Run the notebook setup and source-table cells. Set `catalog` and `schema` to your topic 02 values. Unless you have been assigned another destination namespace, leave `destination_catalog` and `destination_schema` blank so they reuse those values. Keep `destination_table` as `lakebase_source_synced` and `lakebase_database` as `databricks_postgres` for a new project. The notebook prints the exact source and destination names. Confirm that `<catalog>.<schema>.lakebase_source` contains the three synthetic rows and columns `user_id`, `segment`, `engagement_score`, and `last_seen_date`.

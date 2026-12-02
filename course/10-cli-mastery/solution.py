@@ -36,7 +36,7 @@
 # MAGIC
 # MAGIC - CLI: `<installed version>`; profile: `course`; host: `<workspace-host>`; auth type: `<observed type>`.
 # MAGIC - Workspace export: `<workspace-path>` → `<local-path>`, notebook source files found.
-# MAGIC - Job: `[dev <workspace-user>] sample_job`; job ID: `<job-id>`.
+# MAGIC - Job: `[dev <workspace-user-short-name>] sample_job`; job ID: `<job-id>`.
 # MAGIC - Latest run `<run-id>`: `state.life_cycle_state` `<observed value>`; `state.result_state` `<observed value>`.
 # MAGIC - Volume: `dbfs:/Volumes/<catalog>/<schema>/playbook_files`; expected sample file listed.
-# MAGIC - CI/CD command: `databricks bundle validate --target dev`, to catch bundle configuration errors before deployment.
+# MAGIC - CI/CD command: `databricks bundle validate --target dev`, to catch configuration errors before deployment.

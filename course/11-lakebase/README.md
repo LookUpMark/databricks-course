@@ -15,5 +15,5 @@ Follow the lesson, complete the notebook exercises, and submit the requested evi
 
 - Executed notebook: the synthetic UC table and synced-table checklist in a Markdown cell with
   the applicable project path (existing or newly created Free Edition project, assigned shared-workspace project, or unavailable), redacted project/branch/table references, or why Lakebase/sync work was skipped.
-- One markdown cell: where would you put this in a real system — which tables become synced
+- One Markdown cell: where would you put this in a real system — which tables become synced
   (read-only snapshots) and which stay in Postgres as the source of truth?

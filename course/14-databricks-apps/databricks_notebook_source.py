@@ -1,5 +1,5 @@
 # Databricks notebook source
-# Assignment 14 - Databricks Apps (managed web apps in the workspace).
+# Assignment 14 — Databricks Apps (managed web apps in the workspace).
 # Lists apps read-only through the authenticated Databricks SDK and inspects them
 # in the Databricks Apps UI. This notebook deploys nothing.
 

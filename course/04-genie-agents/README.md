@@ -14,4 +14,4 @@ Follow the lesson, complete the notebook exercises, and submit the requested evi
 
 - Executed notebook showing one successful Genie API call (question → answer/SQL).
 - The `ask_genie` tool stub completed.
-- A markdown cell describing the agent architecture (tools, routing rules).
+- A Markdown cell describing the agent architecture (tools, routing rules).

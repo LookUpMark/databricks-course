@@ -31,7 +31,7 @@ Chat mode is intended for a structured question answered by SQL. The separate Ag
 
 In a larger agent, route by task rather than asking one tool to answer everything: send structured questions to Genie, unstructured document questions to an approved RAG retriever, then combine the evidence and identify which source supports each claim. Keep Genie output and SQL available for review; do not execute generated SQL or perform writes automatically.
 
-See the [Genie conversation API](https://docs.databricks.com/aws/en/genie-agents/conversation-api), [Agent mode API](https://docs.databricks.com/api/genie/v1/agent-mode-create-response), and [Genie Agent ACLs](https://docs.databricks.com/aws/en/genie-agents/acl).
+See the [Genie conversation API](https://docs.databricks.com/aws/en/genie-agents/conversation-api), [Agent mode API](https://docs.databricks.com/api/genie/v1/agent-mode-create-response), and [Genie Agent ACLs](https://docs.databricks.com/aws/en/security/auth/access-control).
 
 ## 2. Follow the identifiers across the lifecycle
 

@@ -14,7 +14,7 @@ Follow the lesson, complete the notebook exercises, and submit the requested evi
 
 - Executed notebook: agent answers a question using its tool, trace visible.
 - Redacted MLflow run and trace references in a Markdown cell. Keep actual links, IDs, and model URIs in the workspace only.
-- Short markdown plan (tools, prompts, eval criteria) for a real production agent.
+- Short Markdown plan (tools, prompts, eval criteria) for a real production agent.
 
 ## Access, expected result, and cleanup
 Use a supported Databricks notebook runtime with the required agent packages and an enabled Unity Gateway chat model service that supports tool calling. Enter the exact model service name in the notebook's `chat_endpoint` widget. The identity needs `USE CATALOG`, `USE SCHEMA`, and `SELECT` for `orders`, permission to execute the model service, and permission to create an MLflow experiment under its own `/Users/<workspace-user>/` folder. Run cells top to bottom; expect a tool-grounded row count and an MLflow run. In **Machine Learning → Experiments**, open the experiment and select **Traces** to inspect spans for model and tool calls. Remove only your experiment after retaining evidence. LangChain autologging captures traces in this lab. For a new deployment, use the [Agent Bricks CLI and Agent Runtime](../12-agent-bricks/LESSON.md).

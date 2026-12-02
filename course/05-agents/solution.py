@@ -130,7 +130,7 @@ print("Open the experiment in Machine Learning → Experiments and select Traces
 # MAGIC ## Example answers to the written steps
 # MAGIC
 # MAGIC - Step 5 trace: the trace evidence bullet in the example deliverable above.
-# MAGIC - Case 1, allowed row count question: five rows from the tool, reported by the answer.
+# MAGIC - Case 1, allowed row-count question: five rows from the tool, reported by the answer.
 # MAGIC - Case 2, another table: the tool rejects it; no query, no count.
 # MAGIC - Case 3, no count tool needed: no data access.
 # MAGIC - Tools, prompt, criteria: production plan above.

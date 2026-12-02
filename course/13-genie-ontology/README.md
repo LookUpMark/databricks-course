@@ -21,6 +21,6 @@ and treat your observations as workspace specific.
 Follow the lesson, complete the notebook exercises, and submit the requested evidence:
 
 - Executed notebook: the asset inventory, comments verified.
-- One markdown cell separating what you directly observed in Genie One from what you observed
+- One Markdown cell separating what you directly observed in Genie One from what you observed
   in Genie Code, with one answer/SQL review and any workspace-specific limitation.
 - One paragraph explaining why synthetic scratch data is not suitable for certification.

@@ -55,7 +55,6 @@ When a CI/CD pipeline or a script runs the CLI, check the exit code of each comm
 
 ## 4. Guided walkthrough
 
-
 1. Confirm the CLI version and active profile:
    ```bash
    databricks --version
@@ -86,7 +85,7 @@ When a CI/CD pipeline or a script runs the CLI, check the exit code of each comm
    JOB_NAME='[dev <workspace-user-short-name>] sample_job'
    databricks jobs list --name "$JOB_NAME" -o json | jq -r '(if type == "array" then . else .jobs // [] end)[] | [.settings.name, (.job_id | tostring)] | @tsv'
    ```
-   Replace the short-name placeholder with the value shown in your workspace for this command. Confirm the returned job name matches, then use its `job_id` in the next command. In saved notes, use `[dev <workspace-user>] sample_job` and `<job-id>`:
+   Replace the short-name placeholder with the value shown in your workspace for this command. Confirm the returned job name matches, then use its `job_id` in the next command. In saved notes, use `[dev <workspace-user-short-name>] sample_job` and `<job-id>`:
    ```bash
    JOB_ID='<job-id from the matching row>'
    databricks jobs get "$JOB_ID" -o json | jq '{job_id, name: .settings.name}'

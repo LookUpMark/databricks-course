@@ -1,5 +1,5 @@
 # Databricks notebook source
-# Assignment 07 - AI/BI Dashboards.
+# Assignment 07 — AI/BI Dashboards.
 # Data-prep half of the assignment: builds the curated view a dashboard needs.
 # The dashboard itself is created in the workspace UI (see README).
 

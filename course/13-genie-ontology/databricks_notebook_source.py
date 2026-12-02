@@ -1,5 +1,5 @@
 # Databricks notebook source
-# Assignment 13 - Genie Ontology (context layer for AI agents).
+# Assignment 13 — Genie Ontology (context layer for AI agents).
 # Inventories synthetic UC data and inspects metadata that can inform Genie One.
 
 # COMMAND ----------

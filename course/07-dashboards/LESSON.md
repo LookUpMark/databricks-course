@@ -12,7 +12,7 @@
 
 Complete [topic 03](../03-genie/LESSON.md) and keep its `orders` table. Use the same catalog and existing personal schema in the notebook widgets. You need `USE CATALOG`, `USE SCHEMA`, `CREATE TABLE` on that schema to create the view, and `SELECT` on `orders`. You also need the Databricks SQL entitlement, `CAN USE` on a SQL warehouse, and permission to create and publish a dashboard.
 
-In the [notebook](databricks_notebook_source.py), run the setup and **Exercise 1 — curated view** cells with your catalog and schema. This creates `<catalog>.<schema>.v_orders_revenue`. Then run the verification queries in the next cell to check that the view returns data. Do this preparation once before creating the dashboard; the `CREATE VIEW` statement is not a dashboard dataset query.
+In the [notebook](databricks_notebook_source.py), run the setup and **Exercise 1 — curated view with revenue semantics** cells with your catalog and schema. This creates `<catalog>.<schema>.v_orders_revenue`. Then run the verification queries in the next cell to check that the view returns data. Do this preparation once before creating the dashboard; the `CREATE VIEW` statement is not a dashboard dataset query.
 
 ## 1. From curated data to a published view
 

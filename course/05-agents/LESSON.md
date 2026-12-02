@@ -17,7 +17,7 @@ Open the [assignment notebook](databricks_notebook_source.py) on supported Datab
 The notebook builds a small read-only agent:
 
 1. The question and tool description are sent to the selected chat model through Unity Gateway.
-2. The model can request the sql_lookup tool when the question asks about the known table.
+2. The model can request the `sql_lookup` tool when the question asks about the known table.
 3. The LangChain agent loop calls the Python function, returns its result to the model, and lets the model write a user-facing answer.
 4. MLflow captures the model and tool steps as a trace for inspection.
 
@@ -25,7 +25,7 @@ The model does not receive a general SQL executor. The tool validates that its t
 
 The table check in the function is the actual access boundary: a prompt that tells the model to be careful does not replace it.
 
-The synthetic row count is five. That confirms the simple tool result, not the correctness of a business agent. A trace should show the model's tool request, the sql_lookup execution, its result, and the final response. A run or model artifact is separate from this trace; the notebook also records a standard MLflow run for the invocation.
+The synthetic row count is five. That confirms the simple tool result, not the correctness of a business agent. A trace should show the model's tool request, the `sql_lookup` execution, its result, and the final response. A run or model artifact is separate from this trace; the notebook also records a standard MLflow run for the invocation.
 
 For more on authoring safe tools, see [Create custom tools](https://docs.databricks.com/aws/en/agents/custom-agents/create-custom-tool). For a new deployment, topic 12 explains the Agent Bricks runtime; this notebook does not deploy an endpoint.
 

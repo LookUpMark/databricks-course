@@ -68,7 +68,7 @@ When both exercises are complete, identify the two objects by fully qualified na
 
 ## Check your work
 
-The fully qualified schema is correct, the table is reported as managed, and the sample file can be read from the volume. Grant inspection may require additional permissions.
+The fully qualified schema is correct, the table is reported as managed, and the sample file can be read from the Volume. Grant inspection may require additional permissions.
 
 Check that the table is managed and in the assigned schema, then independently read `hello.txt`. Explain why observing one successful read does not prove access to the other object.
 
@@ -78,4 +78,4 @@ Keep executed outputs in the workspace and record only redacted table and volume
 
 ## Cleanup
 
-Keep the volume and its `hello.txt` file through topic 10. After the dependent labs and after saving your evidence, uncomment and run the notebook cleanup cell to drop only the assignment's `sample_features` table and `playbook_files` volume. Keep your personal scratch schema. Volume deletion requires appropriate privileges; if denied, ask its owner or administrator to remove it.
+Keep the Volume and its `hello.txt` file through topic 10. After the dependent labs and after saving your evidence, uncomment and run the notebook cleanup cell to drop only the assignment's `sample_features` table and `playbook_files` Volume. Keep your personal scratch schema. Volume deletion requires appropriate privileges; if denied, ask its owner or administrator to remove it.

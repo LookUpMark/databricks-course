@@ -1,5 +1,5 @@
 # Databricks notebook source
-# Assignment 08 - ETL Pipelines (medallion architecture).
+# Assignment 08 — ETL Pipelines (medallion architecture).
 # Simulates bronze -> silver -> gold on small JSON data, exercising Delta
 # features: MERGE and time travel.
 

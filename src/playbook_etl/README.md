@@ -1,6 +1,6 @@
 # Lakeflow pipeline code
 
-These Python transformations are used by the `refresh_pipeline` task in [sample_job](../../resources/sample_job.job.yml). It is part of [topic 09](../../course/09-lakeflow-jobs/LESSON.md). The [pipeline YAML](../../resources/playbook_etl.pipeline.yml) sends its outputs to the learner's configured catalog and schema.
+These Python transformations are used by the `refresh_pipeline` task in [sample_job](../../resources/sample_job.job.yml). They are part of [topic 09](../../course/09-lakeflow-jobs/LESSON.md). The [pipeline YAML](../../resources/playbook_etl.pipeline.yml) sends its outputs to the learner's configured catalog and schema.
 
 | Transformation | Materialized view |
 |---|---|

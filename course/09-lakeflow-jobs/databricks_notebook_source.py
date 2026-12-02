@@ -1,5 +1,5 @@
 # Databricks notebook source
-# Assignment 09 - Lakeflow Jobs.
+# Assignment 09 — Lakeflow Jobs.
 # Companion notebook: the theory is in LESSON.md, and the real bundle job runs src/sample_notebook.py.
 
 # COMMAND ----------
@@ -51,7 +51,7 @@
 # MAGIC 1. Attach compute you can use, then run **Create the catalog and schema widgets**.
 # MAGIC 2. Type into both widgets the catalog and schema you will put in `.env` (Step 4), then run **Validate the
 # MAGIC    widget values**: no output means both are non-empty simple identifiers.
-# MAGIC 3. Run **Exercise 2 — task work: quick aggregate** and read the average it prints.
+# MAGIC 3. Run **Exercise 1 — task work: quick aggregate** and read the average it prints.
 
 # COMMAND ----------
 # DBTITLE 1,Create the catalog and schema widgets
@@ -74,7 +74,7 @@ if not identifier.fullmatch(catalog) or not identifier.fullmatch(schema):
     raise ValueError("catalog and schema must be simple Unity Catalog identifiers (letters, digits, underscores).")
 
 # COMMAND ----------
-# DBTITLE 1,Exercise 2 — task work: quick aggregate
+# DBTITLE 1,Exercise 1 — task work: quick aggregate
 import random
 
 # Synthetic task input: 1,000 rows, each with an id and a random value from 0 to 100.

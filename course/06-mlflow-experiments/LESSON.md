@@ -18,17 +18,17 @@ An experiment groups related training runs. A run is one execution of the traini
 
 | Logged item | Meaning here |
 |---|---|
-| Parameters | The regularization value C used to fit one model. |
+| Parameters | The regularization value `C` used to fit one model. |
 | Metric | Mean five-fold cross-validation ROC AUC; higher is better for this comparison. |
 | Tag | Assignment and session labels that let the notebook search only its own runs. |
 | Model | A separately logged scikit-learn model linked to the run. |
-| Artifact | evaluation_report.txt, a small human-readable record associated with the selected run. |
+| Artifact | `evaluation_report.txt`, a small human-readable record associated with the selected run. |
 
 The synthetic dataset and fixed random seed make this a repeatable exercise. Choosing the run with the highest CV AUC is a selection rule for this sample only; it does not prove the model generalizes or is ready for users. Review the metric definition and validation method before comparing models.
 
 ### Tracking, registration, and serving are different stages
 
-MLflow tracking records experiments and models produced during development. Registering a model in Unity Catalog creates a governed, versioned model resource with ownership and permissions. A numeric version identifies a fixed model revision; an alias such as champion is a mutable label that can be reassigned after review. Registration does not deploy a serving endpoint. A separate serving workflow must select an approved model version and configure its compute, permissions, and monitoring.
+MLflow tracking records experiments and models produced during development. Registering a model in Unity Catalog creates a governed, versioned model resource with ownership and permissions. A numeric version identifies a fixed model revision; an alias such as `champion` is a mutable label that can be reassigned after review. Registration does not deploy a serving endpoint. A separate serving workflow must select an approved model version and configure its compute, permissions, and monitoring.
 
 This topic stops at experiment tracking and optional Unity Catalog registration. It does not create a Model Serving endpoint.
 
