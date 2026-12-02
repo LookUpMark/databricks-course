@@ -24,6 +24,8 @@ An experiment groups related training runs. A run is one execution of the traini
 | Model | A separately logged scikit-learn model linked to the run. |
 | Artifact | `evaluation_report.txt`, a small human-readable record associated with the selected run. |
 
+In MLflow 3 the logged model is its own entity with a unique model ID, not only an artifact under a run: training runs produce models as outputs, and a later evaluation run can link its metrics to the same model. The experiment's **Models** tab lists these logged models with their parameters and metrics so they can be compared directly, and the model URIs this notebook prints point at those entities. See [MLflow Logged Models](https://docs.databricks.com/aws/en/mlflow/logged-model).
+
 The synthetic dataset and fixed random seed make this a repeatable exercise. Choosing the run with the highest CV AUC is a selection rule for this sample only; it does not prove the model generalizes or is ready for users. Review the metric definition and validation method before comparing models.
 
 ### Tracking, registration, and serving are different stages
@@ -34,9 +36,13 @@ This topic stops at experiment tracking and optional Unity Catalog registration.
 
 See [MLflow tracking concepts](https://docs.databricks.com/aws/en/mlflow/tracking), [MLflow runs](https://docs.databricks.com/aws/en/mlflow/runs), and [model aliases](https://docs.databricks.com/aws/en/machine-learning/manage-model-lifecycle#set-and-delete-aliases-on-models).
 
+Further viewing: a community [end-to-end tutorial](https://www.youtube.com/watch?v=9AenofD8GZ8) walks experiments, autologging, nested runs, Unity Catalog registration, and serving on Databricks, and the [MLflow 3 talk](https://www.youtube.com/watch?v=UezTglxJC88) by the MLflow engineering team explains Logged Models and deployment jobs.
+
 ## 2. Set up a fair comparison
 
 Each run uses the same fixed synthetic dataset, target, estimator family, scoring function and number of folds. The variable you change is the logistic-regression `C` value. Smaller `C` means stronger regularization. The experiment keeps the three attempts together so a reviewer can see the alternatives, the chosen metric and the final pick.
+
+When one experiment must cover several comparisons at once, runs can be nested: a parent run can hold child runs created with a nested flag and the parent's run ID, and the UI displays them as a tree, for example one parent per hypothesis and one child per hyperparameter setting. This lab keeps its three runs flat because the session tag already groups them; reach for nesting when a single experiment would otherwise hold many unrelated comparisons.
 
 ROC AUC measures how well the scores rank positive examples relative to negative ones across thresholds. The example computes the mean AUC across five validation folds. That mean supports a comparison within this run set. For a real comparison, define data splits before training. Fit transformations inside each fold, choose splits that respect time or entity boundaries when applicable, and leave an independent test set for final evaluation. Otherwise leakage or reuse of validation results can inflate the observed score.
 
@@ -62,6 +68,8 @@ Tracking keeps provenance about training. Registration creates a governed model 
 A consumer can load a model version by its number or through an alias, written after an `@` at the end of the model URI, for example `models:/<catalog>.<schema>.playbook_classifier@champion`. A workload that loads through the alias receives the version it points to each time it runs, so a reassignment takes effect without a change to that workload.
 
 A serving deployment has its own lifecycle. It needs an approved artifact, access for the serving identity, a request and response schema, appropriately configured compute, and monitoring. Agree on one known input and output and confirm the deployed version before opening the endpoint to consumers. To roll back, a team needs a retained approved version and a plan to restore its serving configuration. The optional registration exercise ends at the governed version and gives you an object to describe in that deployment plan.
+
+On Databricks, where available, a [deployment job](https://docs.databricks.com/aws/en/mlflow/deployment-job) can automate part of that lifecycle as a workflow of tasks: when a new model version is registered it can run an evaluation task, wait for a human approval that is recorded on the model version, and then deploy the approved version to serving, with each step kept in the version's activity log.
 
 ## 5. Guided walkthrough
 
