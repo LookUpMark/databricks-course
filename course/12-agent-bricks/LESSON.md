@@ -44,6 +44,8 @@ Agent Bricks is Databricks' platform for developers building agents in code. Its
 
 See the official [Agent Bricks overview](https://docs.databricks.com/aws/en/agents/concepts) for current product boundaries and names.
 
+Further viewing: the official [Agent Bricks demo](https://www.youtube.com/watch?v=etraUMrmXzE) walks the index, build, trace, evaluate, and deploy loop, and a community [hands-on CLI walkthrough](https://www.youtube.com/watch?v=HUx8qqHVebU) builds one agent across MCP, Genie, and memory end to end.
+
 ## 2. Understand the production agent
 
 A model call alone is not an agent. An agent runs an orchestration loop: it receives a request, uses a model to decide what to do, may call a tool, inspects the result, and then answers or continues.
@@ -93,6 +95,8 @@ To inspect MCPs that your workspace exposes, use **agentbricks tools list --kind
 
 When a tool returns SQL, citations or retrieved passages, as a Genie Agent, Genie One or an AI Search retriever does, test the grounding of the answer against that evidence. For AI Search, also check the index permissions.
 
+For unstructured knowledge from an AI Search index, Databricks recommends implementing the retriever in the agent project with AI Bridge rather than wrapping the index as a plain tool: a native retriever supports hybrid search, re-ranking, and filtering, and its traces show the retrieved chunks directly. See [connecting agents to unstructured data](https://docs.databricks.com/aws/en/agents/custom-agents/unstructured-retrieval-tools).
+
 ### Tool identity: user or app
 
 For a deployed MCP tool, the auth setting determines whose permissions the tool uses:
@@ -123,6 +127,8 @@ Evaluation asks whether the answer is correct, grounded in permitted evidence, c
 
 Score each case with concrete questions: does the answer match the tool result or an approved source (correctness), does the returned context support every factual claim (grounding), did the agent call only the tool the request needed (tool choice), and did it refuse an out-of-scope request without a prohibited tool call (safety)? Latency and token or cost figures from the trace are operational measures and do not replace these answer-quality checks. When a trace shows a failure, add that prompt as a new evaluation case before you change the prompt or the tools, then rerun the cases and compare traces and scores.
 
+Scorers measure different things: a request can be relevant and safe while still wandering off the approved scope, which is why one scorer can pass while another fails on the same trace. A custom LLM judge written in plain English, for example one that checks whether the answer stays on the approved catalog, catches exactly that gap, and the same scorers can run against production monitoring after deployment.
+
 Use the [MLflow agent observability and quality guide](https://docs.databricks.com/aws/en/mlflow3/genai/agent-observability-and-quality) and [evaluation guide](https://docs.databricks.com/aws/en/mlflow3/genai/eval-monitor/). Topic 05 already introduced traces; this topic asks you to use them to inspect the production-oriented agent loop.
 
 ## 4. Build and run a local project
@@ -146,6 +152,7 @@ Inspect the generated project before changing it:
 - **app.yaml**: how the app starts the agent server;
 - framework source: the instructions, model call, tool loop, and response construction;
 - **.env** or local profile files, if present: local-only configuration; never share their contents.
+- coding-agent entry points, such as AGENTS.md and CLAUDE.md, with predefined skills for the CLI's tool, MCP, server, and tracing workflows.
 
 agentbricks dev starts a local chat UI, normally at http://localhost:8000, and uses Databricks services for model access. Use synthetic, non-sensitive prompts. Try all three:
 
@@ -154,6 +161,8 @@ agentbricks dev starts a local chat UI, normally at http://localhost:8000, and u
 3. A request for an unavailable or prohibited action. The agent should explain its limit and must not call a tool to perform that action.
 
 Stop the local server with Ctrl+C. Record only whether these behaviors worked; omit prompt data that is private or workspace-specific.
+
+agentbricks dev also starts a local MLflow server, so traces can be inspected without leaving the machine. Managed sessions and memory stay inactive in local development; they become available after deployment, when their Lakebase-backed stores are provisioned.
 
 ## 5. Introduce one additional capability
 
@@ -171,6 +180,8 @@ agentbricks tools list
 ~~~
 
 This adds a managed tool binding to agent.toml; it does not prove the agent used the tool. Run agentbricks dev, ask one question that needs the governed business context, then inspect the trace. Record whether it called the tool and whether the result supports the answer. If this MCP is unavailable, choose one other approved MCP from the listing or document the limitation—do not register an external service for the exercise.
+
+The same command family also binds Unity Catalog functions and Genie Agents; every binding lands in agent.toml with its auth setting, so review the file after each tools add.
 
 As alternatives for a real project:
 
