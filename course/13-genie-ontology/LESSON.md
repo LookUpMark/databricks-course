@@ -23,11 +23,19 @@ Genie Ontology combines governed definitions you model with patterns it learns f
 
 Metric views define measures once and allow users and agents to group them by available dimensions. Domains organize data assets by business area. Pages define a business term, its meaning, synonyms, and related assets. Certification signals that the organization vouches for an asset; it is a governance action, not a label to apply to an unreviewed scratch table.
 
+An asset can belong to more than one domain at once. Domains narrow the space an agent searches when a question names a business area, which is why placing the relevant objects together helps discovery.
+
 When sources conflict, modeled knowledge and certified or curated assets generally have more authority than learned snippets. Learned signals can include recency and usage; they are useful hints, not an authoritative substitute for a business definition. Inspect the sources or citations the product actually shows before attributing its answer to a particular asset.
+
+Genie ranks both kinds of context with OntoRank, the authority-aware algorithm of Genie Ontology: it weighs signals such as certification, usage, authorship, and freshness when it selects among competing sources, and it is the mechanism behind the authority order above. See the [Genie Ontology announcement](https://www.databricks.com/blog/announcing-ga-genie-ontology).
 
 Genie Search context is available to Genie One but is not used by Genie Code. An external agent can use the Genie One MCP where available, under Unity Catalog permissions. A table comment may help describe a table, but this inspection lab does not create a Page, metric view, domain, or certification.
 
+Genie Search also feeds the ontology: material retrieved from connected sources such as tickets and wikis becomes evidence the ranking can weigh, under each source's own permissions, so a question surfaces only what the asking user could already access. Separately from this organizational context, Genie One can hold personal context: preferences and definitions a user saves in personal memory steer only that user's experience.
+
 See [Genie Ontology](https://docs.databricks.com/aws/en/genie/genie-ontology/), [metric views](https://docs.databricks.com/aws/en/uc-semantics/metric-views/), [domains](https://docs.databricks.com/aws/en/uc-semantics/domains), [Pages](https://docs.databricks.com/aws/en/uc-semantics/pages), and [certified or deprecated data](https://docs.databricks.com/aws/en/data-governance/unity-catalog/certify-deprecate-data).
+
+Further viewing: [a Databricks product deep dive on Genie Ontology](https://www.youtube.com/watch?v=HtR5m5VjaDQ) shows the thinking trace, citations, and learned snippets on a demo workspace.
 
 ## 2. Give each kind of knowledge a job
 
