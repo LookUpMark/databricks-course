@@ -27,11 +27,17 @@ A Chat mode request is asynchronous:
 
 The notebook authenticates with the Databricks SDK and reuses its workspace host and authentication headers. Do not put a personal token in the request code. The caller needs CAN VIEW on the Genie Agent and SELECT on the data; Unity Catalog evaluates access as that caller. The demo limits polling to 90 seconds. Production clients need bounded polling, transient-error handling, and backoff appropriate to the supported API limits.
 
+The docs turn those practices into concrete numbers: poll the message status every 1 to 5 seconds until a terminal status such as COMPLETED, FAILED, or CANCELLED arrives, and limit polling to 10 minutes for most queries, returning a timeout or a prompt to check manually if there is no conclusive response. The API does not retry failed requests, so a client adds its own queuing and exponential backoff.
+
 Chat mode is intended for a structured question answered by SQL. The separate Agent mode API streams a more complex investigation and can use attached MCP tools. This lab deliberately calls Chat mode so you can inspect the generated SQL and wire a single predictable tool into a custom agent.
+
+This handoff is the API's purpose: Databricks documents the conversation API as the way to bring Genie answers into chat platforms such as Slack or Teams, or into custom interfaces and agent frameworks, rather than only in the workspace. Databricks also maintains a LangChain integration whose `GenieAgent` class wraps a space ID as a ready-made tool; the manual start, poll, and format loop in this notebook shows what such a wrapper does on your behalf. See the [LangChain GenieAgent reference](https://api-docs.databricks.com/python/databricks-ai-bridge/latest/databricks_langchain.html).
 
 In a larger agent, route by task rather than asking one tool to answer everything: send structured questions to Genie, unstructured document questions to an approved RAG retriever, then combine the evidence and identify which source supports each claim. Keep Genie output and SQL available for review; do not execute generated SQL or perform writes automatically.
 
 See the [Genie conversation API](https://docs.databricks.com/aws/en/genie-agents/conversation-api), [Agent mode API](https://docs.databricks.com/api/genie/v1/agent-mode-create-response), and [Genie Agent ACLs](https://docs.databricks.com/aws/en/security/auth/access-control).
+
+Further viewing: an official Databricks [session on turning Genie into an agent](https://www.youtube.com/watch?v=So9GyWTSyAc) shows the conversation APIs embedding an agent in chat platforms and agent frameworks, and a community [use-case discussion](https://www.youtube.com/watch?v=cXSKzbijy3M) walks a Genie-API chat bot built on the same endpoints over security-log data.
 
 ## 2. Follow the identifiers across the lifecycle
 
