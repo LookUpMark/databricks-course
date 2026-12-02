@@ -65,7 +65,7 @@ for app in apps:
 # MAGIC Stay on the same app and keep reading only.
 # MAGIC
 # MAGIC 1. Open **Authorization** and note whether the app's service principal (its identity) is shown.
-# MAGIC 2. Open **Share**: note which of `CAN USE` and `CAN MANAGE` the current access list holds.
+# MAGIC 2. Open **Share** from the **Overview** page: note its `CAN USE` and `CAN MANAGE` entries.
 # MAGIC 3. Do not add, remove or change any sharing entry.
 # MAGIC 4. Authorization details not shown? Write down that gap and what an owner with access would check.
 # MAGIC
