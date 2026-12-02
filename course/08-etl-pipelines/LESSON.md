@@ -24,6 +24,8 @@ Medallion layers are data contracts, not merely three table names. Bronze preser
 
 MERGE is used in two places for different reasons: bronze inserts an event only when its event_id is new; gold updates a customer total when the key already exists and inserts it otherwise. Silver is overwritten from the full bronze input for this small fixed dataset. Production incremental pipelines need an explicit policy for late events, deletes, and aggregate corrections.
 
+When silver's latest-per-key rule moves into a Lakeflow pipeline, the AUTO CDC flow is the declarative form of that policy: you declare the key columns and the ordering column — the counterpart of this lab's timestamp-plus-event-ID tie-break — and the pipeline resolves repeated, out-of-order, and delete-flagged records against the stored state, which hand-written MERGE logic is easy to get subtly wrong on. See [the AUTO CDC APIs](https://docs.databricks.com/aws/en/ldp/cdc).
+
 ### Versions and streaming state
 
 Each Delta write creates a table version. DESCRIBE HISTORY lists versions newest first, and VERSION AS OF reads a prior snapshot while the required log and data files remain available. Time travel is for recent analysis and recovery, not a long-term backup; table retention and VACUUM can remove old files.
@@ -31,6 +33,8 @@ Each Delta write creates a table version. DESCRIBE HISTORY lists versions newest
 Auto Loader separates two durable records: schemaLocation tracks the inferred/evolving source schema, while checkpointLocation tracks stream progress and state. They should be stable and unique for each ingestion stream. Lakeflow pipelines manage this state for supported Auto Loader use; this lab only sketches the architecture and does not start a stream.
 
 See [Delta table history and time travel](https://docs.databricks.com/aws/en/tables/history), [MERGE](https://docs.databricks.com/aws/en/delta/merge), and [Auto Loader schema tracking](https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema).
+
+Further viewing: a [deep dive on Spark Declarative Pipelines](https://www.youtube.com/watch?v=26cCZvJjSsw) by a Databricks distinguished engineer walks streaming tables, expectations, AUTO CDC, and pipeline recovery against the medallion pattern this assignment implements in batch form.
 
 ## 2. Follow each event into the final result
 
@@ -51,6 +55,8 @@ Run the same inputs twice and compare logical results. Bronze inserts records on
 
 The gold merge has insert and update clauses. A customer who disappears from the upstream snapshot will not automatically disappear from the target. Choose an explicit deletion or reconciliation rule if that requirement exists. For malformed records, keep a reject reason and an auditable reference to the original input. Decide whether to isolate individual invalid rows or reject the batch if a bad-data threshold is exceeded.
 
+In a Lakeflow pipeline, silver's manual rejection becomes an expectation: a SQL row condition with a policy attached. Expectations can track the invalid count, drop invalid rows while reporting how many were dropped, or fail the update outright. Dropping through an expectation is preferred to a silent filter because the pipeline surfaces dropped-row counts, and a failing expectation can point back at the offending input row. See [pipeline expectations](https://docs.databricks.com/aws/en/ldp/expectations).
+
 The notebook captures the bronze version before the merge. On a clean first run the comparison is zero rows before versus four after. A repeated input can yield four before and after even if the notebook runs successfully. Use table history to identify the relevant write and validate the snapshots while retained files are available.
 
 ## 4. Design the transition to streaming
@@ -60,6 +66,8 @@ Auto Loader discovers incoming files. Configure a durable state location per str
 A production bronze replaces the simulated input of this lab with a stream read through `spark.readStream.format("cloudFiles")`, using schema inference and evolution and a checkpoint location per stream.
 
 When deploying, inspect whether the target environment resolves the correct source, schema and checkpoint locations. Use the same checkpoint for an expected restart of an existing stream. Changing or removing it changes the recovery assumptions, so plan a full replay or migration if you intentionally start fresh. Write a recovery scenario for a duplicate file and a late correction. For each, state what bronze preserves, what silver accepts, and what gold reports.
+
+A streaming table rerun processes only new data: each input row is read once even if the query definition changes, unlike this lab's recompute of silver from all of bronze. Applying new logic to existing data requires an explicit full refresh, which truncates the streaming table, clears the checkpoints, and reprocesses whatever history the source still retains, so a full refresh cannot recover data the source has already dropped. See [full refresh for streaming tables](https://docs.databricks.com/aws/en/ldp/full-refresh-st).
 
 Track batch input, accepted and rejected rows, duplicate handling and the freshness of the current aggregate. The keys, grain and counts in this lab provide the initial checks. Topic 09 uses a job and a pipeline dependency graph to make similar transformations observable across a deployed run.
 
