@@ -23,7 +23,13 @@ Open the [assignment notebook](databricks_notebook_source.py) in your Databricks
 
 A Workspace path such as `/Workspace/Users/<workspace-user>/...` identifies code, not a place to store governed data. A Volume path such as `/Volumes/<catalog>/<schema>/<volume>/...` addresses files protected by Unity Catalog. `%fs` and `dbutils.fs` are access interfaces; they do not make Workspace files, DBFS, and Volumes the same storage layer.
 
+The layers also differ in where they physically run. The web application you open is part of Databricks' control plane, which runs in a Databricks-managed cloud account. Classic compute runs its processes in your own cloud account, in the classic compute plane, while serverless compute runs in a Databricks-managed serverless compute plane. Recording the compute type therefore records where the work happened, not just which versions answered. See [Databricks architecture](https://docs.databricks.com/aws/en/getting-started/high-level-architecture).
+
 Interactive notebook state and a job run are separate executions. A job receives its configured parameters and run identity; it does not inherit values or Python variables from an interactive session. %run evaluates another notebook in the current context, while dbutils.notebook.run starts a separate nested execution and returns an exit value.
+
+A job task can also run on job compute that the scheduler creates when the run starts and terminates when the run finishes, rather than on a shared interactive cluster, which is one more way a job run differs from an interactive attachment.
+
+Further viewing: a community [overview and workspace walkthrough](https://www.youtube.com/watch?v=LqDuKCab1s4) shows the workspace layers, the control and compute planes, and how job compute is created for a run and terminated afterwards.
 
 ## 2. Follow a notebook from source to execution
 
