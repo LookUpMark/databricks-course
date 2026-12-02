@@ -49,9 +49,15 @@ A run's lifecycle tells you whether it is pending, active or finished. The resul
 
 A repository check such as `databricks bundle validate --target dev` detects some invalid targets and configuration assumptions before deployment. Pass required variables from the pipeline environment and use an approved workload identity for automation. Include the CLI version in the run log so someone can reproduce the command locally. Validation provides evidence about configuration resolution. A deployed job run and task checks provide different evidence about execution and data access.
 
+The CLI resolves its connection from standard environment variables, so the workflow maps repository secrets to `DATABRICKS_HOST` and either `DATABRICKS_TOKEN` or a service principal's client ID and secret; no profile file is needed on the runner. Where available, workload identity federation lets a GitHub Actions runner authenticate as a service principal with a short-lived token instead of a stored secret. See [GitHub Actions with asset bundles](https://docs.databricks.com/aws/en/dev-tools/ci-cd/github), [workload identity federation](https://docs.databricks.com/aws/en/dev-tools/auth/provider-github), and [CLI authentication](https://docs.databricks.com/aws/en/dev-tools/cli/authentication).
+
 Decide which phase is allowed to create or update resources. For a smoke test, choose a development job and verify its run status and one expected output under the intended run identity. Put production target selection and trigger configuration in the release plan. Keep log fields small and remove workspace identifiers before copying evidence into the exercise notebook.
 
+When one bundle serves several target workspaces, two bundle features reduce hand-maintained per-target values. A variable with a `lookup` resolves the ID of a named object — for example a job policy or SQL warehouse — in the target workspace at deploy time, useful when the name is stable across workspaces but the ID is not. The `sync` mapping controls which local files reach the workspace: exclude bulky data folders, or include shared code that lives outside the bundle root. See [bundle variables](https://docs.databricks.com/aws/en/dev-tools/bundles/variables) and [bundle settings](https://docs.databricks.com/aws/en/dev-tools/bundles/settings).
+
 When a CI/CD pipeline or a script runs the CLI, check the exit code of each command.
+
+Further viewing: a Databricks Summit session on [advanced asset bundles with GitHub Actions](https://www.youtube.com/watch?v=XumUXF1e6RI) walks a full pipeline — validate on a pull request, then deploy and run integration tests per target — and shows environment-based secrets, variable overrides at deploy time, variable lookups, and the bundle `sync` settings in the workflow files.
 
 ## 4. Guided walkthrough
 
