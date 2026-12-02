@@ -32,17 +32,23 @@ This lab creates and configures a Genie Agent workspace object. It does not depl
 
 See [Genie Agent setup](https://docs.databricks.com/aws/en/genie-agents/set-up), [Genie Agent modes](https://docs.databricks.com/aws/en/genie-agents/concepts), and [tuning Genie Agent quality](https://docs.databricks.com/aws/en/genie-agents/tune-quality/).
 
+Further viewing: this [Genie Spaces walkthrough](https://www.youtube.com/watch?v=R6x_V4itvno) builds a space step by step, showing how example queries, join and measure definitions, and benchmarks teach the agent, and how author review of user questions and feedback feeds the next round of context.
+
 ## 2. Define the metric before asking the question
 
 The synthetic table has one row per order. `order_id` identifies it, `order_date` determines its month, `amount` is denominated in EUR, and `status` distinguishes paid, pending and refund rows. Paid revenue sums `amount` only for `status = 'paid'`. Monthly paid revenue groups those rows by month of order date and sorts the result chronologically.
 
 Attach the meaning of individual columns to table metadata. Put rules that apply across questions in the agent instructions and show the intended query shape under **Examples**. These sources complement one another. The example uses an ordinary read-only query, while trusted assets are curated parameterized examples or functions where supported. Inspect the generated SQL whichever evidence the agent used.
 
+Databricks' tuning guidance treats instructions as the broadest channel: they apply to every prompt, so they should hold only context that is global and does not fit as an example query, a SQL function, or table metadata, and a rule relevant to a subset of questions belongs in one of those other formats. The agent also keeps its own knowledge store: table and column descriptions, synonyms, and hidden columns can be adjusted per agent without changing the Unity Catalog comments, and prompt matching helps map user wording — a state name, or a phrase like "paid" — to the abbreviated values actually stored in a column.
+
 A grouped query only emits months with qualifying rows. The seed data produces January, February and April 2026. If a business user wants every month including months with zero paid revenue, that is another query contract and requires a month calendar or equivalent series and an explicit fill rule. Compare answers against the contract you chose.
 
 ## 3. Build and reuse a small reference set
 
 Check the source, predicate, grain and calculation before judging the answer prose. Different queries can reach the same aggregate by accident. The three exercise cases use different combinations of grouping and filters.
+
+Genie productizes this practice in a Benchmarks tab, where available in your workspace: each benchmark pairs a question with an optional ground-truth SQL answer, a run re-asks the questions and rates each response by comparing result sets, and each Genie Agent can contain up to 500 benchmark questions. A response can also be saved as a benchmark directly from the chat window. The three reference questions above are natural candidates; benchmark runs create new conversations, which matters for the cleanup in topic 04.
 
 | Prompt | Expected result for the seed data | Query evidence |
 |---|---|---|
