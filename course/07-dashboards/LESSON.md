@@ -26,11 +26,19 @@ A dashboard separates data preparation from presentation. The notebook creates o
 | Filter | Narrows what a visualization displays. A filter is a presentation control, not a security boundary. |
 | Published dashboard | A snapshot that viewers can access. Later edits to the draft are not reflected until it is published again. |
 
+The canvas itself is paginated. A dashboard can hold several named pages, so an overview can sit beside detail views instead of every widget stacking on one canvas. Pages are added from the page tab bar on the canvas, and a page can be hidden from the published version while work on it continues. See [author dashboards](https://docs.databricks.com/aws/en/dashboards/manage).
+
 ### Choose the data identity before sharing
 
 With **Share data permissions**, queries use the publisher's data permissions. Viewers may see results even without direct access to the underlying tables; this can expose data. With **Individual data permissions**, each viewer's Unity Catalog permissions determine the data returned, including applicable row filters and column masks. Compute access still uses the publisher's credentials. Choose the mode based on the audience and verify the intended access before publishing.
 
 Dashboard filters only affect display and can be changed by viewers. Enforce row and column access through Unity Catalog, not through a hidden chart or fixed filter. See [dashboard sharing](https://docs.databricks.com/aws/en/dashboards/share/share) and [dashboard filters](https://docs.databricks.com/aws/en/dashboards/manage/filters/).
+
+Filters also differ in scope. A global filter applies across all pages for visualizations that share a dataset; a page-level filter applies to every visualization on one page; a widget-level filter is a static value the author sets on a single widget, which viewers cannot change. Because scope interacts with dataset wiring, recheck totals after moving a filter to a different scope.
+
+Where enabled, a published dashboard can include a companion Genie Agent that lets viewers explore the dashboard data conversationally beyond the fixed widgets. It reads the same dashboard datasets, so treat enabling it as part of the publishing review, not as a separate data grant. See [Genie for dashboard insights](https://docs.databricks.com/aws/en/dashboards/genie-spaces).
+
+Further viewing: the official [AI/BI Dashboard build walkthrough](https://www.youtube.com/watch?v=mEmnp1B6PUU) builds a multi-page dashboard with assistant-assisted widgets, global filters, and a published share in a few minutes.
 
 ## 2. Define dataset grains and check that totals agree
 
