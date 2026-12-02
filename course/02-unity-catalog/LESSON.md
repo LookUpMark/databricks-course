@@ -16,6 +16,8 @@ Open the [assignment notebook](databricks_notebook_source.py) in the workspace, 
 
 Unity Catalog uses a three-level namespace: catalog → schema → object. The final object can be a table, view, volume, function, or another securable. A fully qualified table name such as <catalog>.<schema>.sample_features says which governed object a query reads or changes.
 
+That namespace sits inside a metastore, the top-level Unity Catalog object. A metastore is scoped to a single cloud region; an account has one metastore per region, and the workspaces attached to it share its catalogs and privilege grants. Data isolation typically begins at the catalog, not at the metastore, which is why this lab names its catalog and schema explicitly on every object. See the [securable objects reference](https://docs.databricks.com/aws/en/data-governance/unity-catalog/securable-objects).
+
 Permissions have two parts. Usage on the parent catalog and schema lets a principal reach an object; an operation privilege on the object controls what it can do. For example, reading a table requires USE CATALOG, USE SCHEMA, and SELECT. Creating a table requires the parent usage privileges and CREATE TABLE on the schema. Possessing MANAGE or object ownership is different from having permission to read or modify the data.
 
 | Object | Stores | Lifecycle |
@@ -26,13 +28,19 @@ Permissions have two parts. Usage on the parent catalog and schema lets a princi
 
 Use a table for tabular data and a Volume for files. This lab creates a managed table and managed Volume in a personal scratch schema. The table write uses overwrite, so rerun it only when you own the assignment table. Keep the Volume for later topics; its cleanup cell is intentionally deferred.
 
+Managed objects get their storage location through an inheritance chain. Managed storage can be declared at the metastore, catalog, or schema level, and data is written to the lowest available location in that hierarchy, so a schema without its own storage inherits its catalog's. Databricks recommends giving preference to catalog-level storage; that is what `DESCRIBE EXTENDED` is reporting as "managed" in this lab.
+
 See [Unity Catalog permissions](https://docs.databricks.com/aws/en/data-governance/unity-catalog/access-control/permissions-concepts), [managed and external tables](https://docs.databricks.com/aws/en/data-governance/unity-catalog/best-practices#managed-and-external-tables), and [Volumes](https://docs.databricks.com/aws/en/volumes).
+
+Further viewing: the Data + AI Summit session [Unity Catalog Deep Dive: Practitioner's Guide to Best Practices and Patterns](https://www.youtube.com/watch?v=Xm2H3qlmgdo) walks metastore setup, admin roles, storage credentials and external locations, and managed storage inheritance, and the official [Unity Catalog: Setting Up Volumes](https://www.youtube.com/watch?v=j_yfuLDbyN4) demo creates managed and external volumes in Catalog Explorer.
 
 ## 2. Choose by access pattern and ownership
 
 A table has a row and column contract. A SQL consumer can select a subset of columns, aggregate by a key or inspect metadata through the catalog. In this example, `sample_features` contains 100 synthetic rows with the columns `id`, `value`, and `label`. Use a Volume when the consumer needs a file such as a CSV, JSON document or model asset at a path. A file in a Volume becomes queryable as a table only when a separate process reads it and publishes rows.
 
 A managed object ties storage management to Unity Catalog and fits a lab with a dedicated owner and cleanup lifecycle. An external object points to an organization-managed location. Before using external storage, identify the owner of the cloud location, where consumers will access the data, and who can delete the underlying files. Dropping external metadata is a distinct action from managing those files.
+
+An external volume is registered against an existing cloud object storage path rather than created inside Unity Catalog-managed storage, and setting up that path — its storage credential and external location — is an administrator-level step, which is why this lab uses a managed volume: its only prerequisite is the schema.
 
 Follow the name through each call. The SQL identifier is `<catalog>.<schema>.sample_features`. The file path is `/Volumes/<catalog>/<schema>/playbook_files/hello.txt`. The setup cell validates the namespace before writes. The table write uses an explicit fully qualified name, and the Volume file operation includes the namespace in the path. Review both before a rerun.
 
