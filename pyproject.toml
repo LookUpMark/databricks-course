@@ -1,7 +1,7 @@
 # Adapted from the Databricks default-python template. See THIRD_PARTY_NOTICES.md.
 [project]
 name = "playbook"
-version = "1.0.1"
+version = "1.0.2"
 description = "Example Python wheel for the Databricks Course bundle"
 authors = [{ name = "Marco Lopez" }]
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "licenses/Databricks.txt"]
