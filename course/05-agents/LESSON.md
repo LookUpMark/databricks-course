@@ -29,9 +29,15 @@ The synthetic row count is five. That confirms the simple tool result, not the c
 
 For more on authoring safe tools, see [Create custom tools](https://docs.databricks.com/aws/en/agents/custom-agents/create-custom-tool). For a new deployment, topic 12 explains the Agent Bricks runtime; this notebook does not deploy an endpoint.
 
+A tool does not have to be a Python function in the notebook. Unity Catalog functions can also serve as agent tools: a workspace provides the built-in `system.ai.python_exec` function, which an agent can call to run generated Python code, and a custom SQL function can be exposed the same way through the Unity Catalog function toolkit. Where your workspace permits, a governed function keeps the logic and its permissions inside Unity Catalog rather than in notebook code; see the [code interpreter tool](https://docs.databricks.com/aws/en/generative-ai/agent-framework/code-interpreter-tools).
+
+Further viewing: a community [beginner walkthrough](https://www.youtube.com/watch?v=99T20B5c5Ww) builds a one-tool agent on a workspace model service with automatic MLflow tracing end to end, and [a tool-calling episode](https://www.youtube.com/watch?v=Lj3YHrtkX3A) shows the `@tool` decorator, trace spans, and testing a saved tool from the Playground.
+
 ## 2. Follow the contract between model and tool
 
 The `@tool` decorator exposes the function name, description and argument schema to the model. The model can ask for `sql_lookup` with a table string. The agent loop runs the function and returns its result to the model. The function controls the SQL by comparing the argument to the configured scratch table, then runs a fixed `COUNT(*)` statement using the Spark execution identity.
+
+The description deserves the same care as the code: the model chooses a tool by matching the question against the available descriptions. With several tools registered, vague or overlapping descriptions can lead to the wrong tool call or to no tool call at all, so keep each description specific about when the tool applies.
 
 Trace an example by hand before invoking the agent. The question asks for the number of rows in the assignment table. The tool request contains that table's fully qualified name. The function returns five rows. The model then writes the final response. If it gives a different number, inspect the model's interpretation of the result. If the tool receives a different table, inspect the argument and validation. If the query fails, inspect the resolved name and read permissions.
 
@@ -52,6 +58,8 @@ The experiment groups related evidence. The run stores assignment tags and the s
 For a small evaluation set, include the allowed row-count question, a request to count another table, and a request that does not require the count tool. Expect five rows in the first case. Expect no SQL query against the other table in the second, even if the model emits that tool request. In the last case inspect whether it avoids unnecessary data access. Define expected tool behavior and answer behavior separately. An endpoint change can affect both.
 
 Evaluate a packaged agent on a golden set, a fixed set of reference cases, using the supported MLflow evaluation APIs and workspace judges; the exact options depend on the installed runtime.
+
+Before changing the notebook, you can also compare candidate model services against the same tool without writing code: where available, the [AI Playground](https://docs.databricks.com/aws/en/large-language-models/ai-playground) accepts Unity Catalog functions such as `system.ai.python_exec` as tools and compares responses from multiple model endpoints side by side for the same prompt, so you can observe which service requests the tool correctly.
 
 Traces may contain prompts, outputs, and tool arguments. Use synthetic inputs and keep detailed evidence in the assignment experiment. Refer to it with a placeholder in shared notes.
 
