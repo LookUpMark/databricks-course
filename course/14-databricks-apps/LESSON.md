@@ -28,7 +28,11 @@ A Databricks App is hosted application code plus its launch configuration, requi
 
 The service principal is the app's identity, not the identity of the person browsing its UI. Grant it only the resource permissions it needs. User authorization is useful when a request must respect each caller's Unity Catalog permissions; app authorization is useful for shared operations. App sharing permissions do not automatically grant data access.
 
+The identity has concrete mechanics visible during inspection: each app gets its own service principal, separate from your user identity, whose credentials Databricks injects into the app's environment at runtime (`DATABRICKS_CLIENT_ID`, `DATABRICKS_CLIENT_SECRET`). The Databricks SDKs pick these up automatically, so app code authenticates as the app without personal access tokens — which is why downstream calls appear under the service principal rather than a developer identity. See [app authorization](https://docs.databricks.com/aws/en/dev-tools/databricks-apps/auth).
+
 This assignment only observes existing apps. It does not exercise deployment, resource configuration, or permission changes. For those workflows, use the approved development workspace and follow the [Databricks Apps lifecycle documentation](https://docs.databricks.com/aws/en/dev-tools/databricks-apps/key-concepts).
+
+Further viewing: a [Databricks Skill Builder deep dive](https://www.youtube.com/watch?v=CG5cYgPV4DQ) walks the Apps architecture, runtime, and authorization model — including how app actions run under the app's service principal and where logs and audit trails land. Parts of the session predate the product's general availability, so treat its roadmap remarks as historical.
 
 ## 2. Follow a request through a deployed app
 
@@ -51,6 +55,8 @@ A recurring report of monthly paid revenue fits an AI/BI dashboard. It needs def
 Consider a project where users review a synthetic customer profile, save a follow-up status, and ask what the status means. The profile could come from a read-only synced table, while follow-up status belongs in a separate Postgres table owned by the app. A dashboard can summarize the aggregate. Add an agent only if the workflow needs flexible natural-language interaction and approved information sources. Identify how each kind of data should be read or changed and which product component owns it.
 
 Use the inventory to observe deployment and compute states at a point in time. An app can have a saved configuration and a stopped or failed process. An SDK list filtered by the caller is a sample of visible resources. If fields or entries are missing, compare the UI using the same workspace and an appropriately authorized identity before drawing conclusions.
+
+What the UI shows has a queryable counterpart: app audit events, including permission changes and the user-API scopes an app requests, land in the `system.access.audit` table for administrators to query, and an app's runtime output is available on its **Logs** page and at the `/logz` path of the app URL. If you lack the permissions to query these, record them as the places an authorized owner would look rather than treating the gap as an error. See [monitoring apps](https://docs.databricks.com/aws/en/dev-tools/databricks-apps/monitor).
 
 ## 4. Design a deployment and its acceptance checks
 
