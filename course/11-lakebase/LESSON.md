@@ -30,6 +30,8 @@ Start with `databricks postgres list-projects` using the course profile. A new F
 
 A project is a container for Postgres databases and branches. A branch is an isolated copy; the default one is `production`, and feature branches serve dev work.
 
+Each branch runs on its own compute, sized in compute units: an autoscaling compute ranges from 0.5 to 64 CU, and scale to zero can suspend an idle compute to avoid cost. The inactivity timeout defaults to 24 hours and is configurable, so the first connection after idle time waits while the compute resumes. See [manage computes](https://docs.databricks.com/aws/en/oltp/projects/manage-computes) and [scale to zero](https://docs.databricks.com/aws/en/oltp/projects/scale-to-zero).
+
 - **Free Edition, one project listed:** reuse that project. Do not create another.
 - **Free Edition, no projects listed:** only when `list-projects` succeeds and returns no projects, create the account's single project.
 
@@ -72,6 +74,8 @@ When destination catalog and schema are blank, the notebook uses the entered sou
 
 An app could use the synced profile table to display a user's segment and score. Store an app-owned preference or a user's latest interaction in a separate operational table with its own owner and update policy. Use read queries for the synced table and propose changes to the profiles upstream in Unity Catalog. Registering a Postgres database as a catalog is a separate direction of access that lets supported Databricks compute query it. [Synced tables](https://docs.databricks.com/aws/en/oltp/projects/sync-tables)
 
+Further viewing: a [Lakebase tutorial](https://www.youtube.com/watch?v=tI1j97-OIS0) explains the project, branch, compute, and scale-to-zero model, then walks a prerequisite checklist before syncing — a primary key on the source, a change feed for the incremental modes, and hourly OAuth tokens — including the reverse direction that captures Postgres changes back into Delta tables where that capability is enabled.
+
 ## 3. Choose a key and refresh cadence
 
 One current profile per user makes `user_id` an appropriate unique key. Before creating a sync, check the source preview for nulls and duplicates. A real feed with more than one observation per user needs an explicit rule for choosing the current record or a different key. Using a primary key tells the copy how to identify a row. It does not choose which source values should represent the latest business state.
@@ -91,6 +95,8 @@ Start by reviewing the notebook's source name, columns, key uniqueness and row c
 Distinguish a missing object from missing access. A successful project list with zero results is different from a failed list call. A Lakebase SQL connection can also succeed while a query fails to resolve a table, for instance if the branch or schema differs from the intended target. A pending pipeline run and a denied Postgres read should be recorded as separate observations.
 
 For a service deployment, record its read identity, connection target, required freshness and expected behavior if the copy becomes unavailable. Confirm the application connects to an approved dev branch for the initial test. Verify a known key against the completed sync before directing consumers to the approved target. If the lab can only create the Unity Catalog source, document which later stage could not be exercised.
+
+Connections authenticate with a Databricks identity rather than a fixed Postgres password: applications present a short-lived OAuth token as the password, refreshed on an hourly cycle, so a long-running reader must fetch a fresh token on reconnect. Native Postgres password authentication exists, and the docs flag it for applications that cannot refresh credentials hourly. See [Lakebase authentication](https://docs.databricks.com/aws/en/oltp/projects/authentication).
 
 ## 5. Guided walkthrough
 
