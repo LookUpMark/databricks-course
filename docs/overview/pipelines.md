@@ -6,7 +6,7 @@ The job is defined in [resources/sample_job.job.yml](../../resources/sample_job.
 
 | Task | Implementation | What happens |
 |---|---|---|
-| `notebook_task` | [src/sample_notebook.py](../../src/sample_notebook.py) | Reads the job parameters as widgets, selects the schema, and displays five sample rows. |
+| `notebook_task` | [src/sample_notebook.py](../../src/sample_notebook.py) | Reads the job parameters as widgets, selects the schema, and displays five rows generated with `spark.range`. |
 | `python_wheel_task` | [playbook.main](../../src/playbook/main.py) | Installs the wheel, calls `main` with the job parameters, and previews `samples.nyctaxi.trips`. |
 | `refresh_pipeline` | [playbook_etl.pipeline.yml](../../resources/playbook_etl.pipeline.yml) | Runs the deployed pipeline in parallel with the wheel task once the notebook succeeds. |
 

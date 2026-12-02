@@ -52,6 +52,7 @@ Public entry point. Steps:
 
 ## Interactions
 
-- Called by: `main.py::run`, tests (`tests/unit/playbook/config/test_loader.py`),
-  notebooks that need settings values.
+- Called by: `main.py::run` and tests (`tests/unit/playbook/config/test_loader.py`).
+  Standalone notebooks read widgets instead and do not import the package
+  configuration (see [architecture](../../../overview/architecture.md)).
 - Calls: `models.py` model classes; no other package imports.
